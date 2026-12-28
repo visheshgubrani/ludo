@@ -36,6 +36,8 @@ Owners: pure engine → `src/engine/match.ts` (new); snapshot storage → `src/s
   Done when: C2 and C4 hold via red-then-green unit tests covering seeded `rollDice` (1..6), save/load round-trip, empty storage, and corrupted JSON fallback.
 - [x] P01-T04 Build tactile smoke screen wired to engine and storage
   Done when: C3 and C4 hold in RNTL component tests (roll updates die and persists; reload restores; corrupted storage recovers) and `pnpm check:full` passes.
+- [ ] P01-T05 Fix review findings
+  Done when: ESLint rejects deep relative UI/storage imports and Node built-ins in `src/engine/`; `isMatchState` rejects `seed`/`rngState` above `0xffffffff`; rapid double-taps on Roll in `HomeScreen` advance both turns without losing a roll.
 
 ## Acceptance
 Auto:
@@ -51,3 +53,12 @@ Manual:
 Full check (`pnpm check:full`) → pass (lint, typecheck, Jest/RNTL, Android Hermes export).
 Auto acceptance → pass.
 Phase diff: P01-T01 and P01-T02 are Expo scaffold, theme tokens, ESLint, and Jest config (no unit logic). `HomeScreen` is 127 lines of straightforward single-screen layout and handlers; splitting it now would add indirection without a second caller.
+
+### Review · 2026-12-28
+By: fresh subagent
+- `eslint.config.js` `engineForbiddenPatterns` — relative imports 3+ levels deep (`../../../storage/match-storage`) and Node built-ins (`node:fs`) pass ESLint, weakening C2 and D005 — broaden relative path and Node built-in restrictions → P01-T05
+- `src/screens/home/index.tsx` `handleRoll` — reads `match` from the render closure so rapid double-taps compute duplicate rolls from stale state — track the latest match in a ref → P01-T05
+- `src/engine/match.ts` `isMatchState` — accepts `seed` and `rngState` above `0xffffffff` (e.g. `1e20`) despite uint32 LCG state — bound both to `<= 0xffffffff` → P01-T05
+- `.npmrc` — `pnpm 12.11.2` ignores `node-linker=hoisted` (`node_modules/metro` is not hoisted) while D001 and `AGENTS.md` specify hoisted; drop `.npmrc` and update D001/`AGENTS.md` to isolated pnpm, or set `nodeLinker: hoisted` in `pnpm-workspace.yaml`? → user
+- `package.json` `check:full` — `npx expo export` emits an npm unknown-config warning for `node-linker` — switch to `pnpm exec expo export` → fixed
+- `assets/images/` — unused Expo starter images (`tabIcons/*`, `tutorial-web.png`, `react-logo*.png`, `expo-badge*.png`, `expo-logo.png`, `logo-glow.png`) remain after removing demo routes → backlog

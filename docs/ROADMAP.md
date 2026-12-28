@@ -40,3 +40,6 @@ Exit result: pending
 - Custom user-authored Truth-or-Dare decks (user, 2026-12-28)
 - Additional tabletop board themes (user, 2026-12-28)
 - Configurable Classic house rules (quick 2-pawn mode, blockades) (user, 2026-12-28)
+
+### Cleanup
+- Remove unused Expo starter images in `assets/images/` (`tabIcons/*`, `tutorial-web.png`, `react-logo*.png`, `expo-badge*.png`, `expo-logo.png`, `logo-glow.png`) (P01 review, 2026-12-28)
