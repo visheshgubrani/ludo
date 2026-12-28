@@ -17,6 +17,7 @@ Exit result: pending
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
 | P01 | Project scaffold and walking skeleton | done | [plan](plans/P01-project-scaffold.md) |
+| P02 | Classic Ludo engine and variant hook seam | planned | [plan](plans/P02-classic-ludo-engine.md) |
 
 ### Milestone 2: Online Rooms (Play Anywhere)
 Exit: Two devices on separate networks create and join a 6-character room with nicknames, play turns with authoritative server dice rolls, and recover cleanly from a disconnect.
@@ -30,7 +31,6 @@ Exit result: pending
 - [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
 
 ## Next
-- **Classic Ludo engine and variant hook seam (M1):** Pure 52-tile rules, safe tiles, captures, triple-6 forfeit, exact finish, seeded RNG, `GameEvent` emissions, and `VariantRules` interface (Classic). Risk: edge cases in chained bonus rolls and stacking rules.
 - **Tactile tabletop board, animations, dice and audio (M1):** Elevated SVG board, glossy pawns with Reanimated spring step-hops, tumbling dice, stacking offsets, capture burst, haptics, and sound FX. Risk: keeping 60 fps on mid-range Android during chained hop + capture animations.
 - **Local lobby, CPU bots and auto-resume UI (M1):** 2–4 player setup (Human/CPU mix), CPU move heuristic, turn HUD, podium celebration, settings, and automatic local match save/resume. Risk: backgrounding mid-animation causing state/UI mismatch.
 - **Online room server on Cloudflare Durable Objects (M2):** TypeScript Worker + Durable Object per room code, WebSocket protocol, authoritative engine execution, and disconnect grace window. Risk: sharing `src/engine/` cleanly between Expo Metro and Wrangler.
