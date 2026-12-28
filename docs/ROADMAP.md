@@ -1,0 +1,42 @@
+# Roadmap
+
+Goal: Friends and solo players play tactile, animated Classic Ludo locally (Pass-and-Play or vs CPU) or together across distances via joinable online rooms, with interchangeable party variants like Truth-or-Dare.
+Not doing: User accounts or passwords, friend graphs, real-money wagering, ads/monetization, Unity/3D WebGL engines, or web-first desktop layouts.
+Constraints:
+- Users: 1–4 players per match (local Pass-and-Play, CPU bots, or online rooms across regions).
+- Data: Active local match snapshot (< 50 KB JSON) and user settings survive force-close with zero loss; online rooms survive mobile disconnects under 60 s.
+- Latency: 60 fps UI-thread board/pawn/dice animations; online room turn sync < 150 ms p95 within region / < 300 ms cross-country.
+- Runs on: Android (primary test target) and iOS via Expo Managed / Dev Client; Cloudflare Workers + Durable Objects for M2 online rooms.
+
+## Phases
+
+### Milestone 1: Classic Ludo (Pass-and-Play + CPU + Tactile UI & Auto-Resume)
+Exit: Complete a 2-player (Human vs CPU) and 4-player (Pass-and-Play) match on Android at 60 fps with haptics, audio, and verified force-close mid-game resume.
+Exit result: pending
+
+| ID | Phase | Status | Plan |
+| --- | --- | --- | --- |
+| P01 | Project scaffold and walking skeleton | planned | [plan](plans/P01-project-scaffold.md) |
+
+### Milestone 2: Online Rooms (Play Anywhere)
+Exit: Two devices on separate networks create and join a 6-character room with nicknames, play turns with authoritative server dice rolls, and recover cleanly from a disconnect.
+Exit result: pending
+
+### Milestone 3: Interchangeable Game Variants (Truth or Dare)
+Exit: Select Truth-or-Dare in local and online setup, trigger and resolve a capture challenge prompt on capture, and continue without regressing Classic Ludo tests.
+Exit result: pending
+
+## Next
+- **Classic Ludo engine and variant hook seam (M1):** Pure 52-tile rules, safe tiles, captures, triple-6 forfeit, exact finish, seeded RNG, `GameEvent` emissions, and `VariantRules` interface (Classic). Risk: edge cases in chained bonus rolls and stacking rules.
+- **Tactile tabletop board, animations, dice and audio (M1):** Elevated SVG board, glossy pawns with Reanimated spring step-hops, tumbling dice, stacking offsets, capture burst, haptics, and sound FX. Risk: keeping 60 fps on mid-range Android during chained hop + capture animations.
+- **Local lobby, CPU bots and auto-resume UI (M1):** 2–4 player setup (Human/CPU mix), CPU move heuristic, turn HUD, podium celebration, settings, and automatic local match save/resume. Risk: backgrounding mid-animation causing state/UI mismatch.
+- **Online room server on Cloudflare Durable Objects (M2):** TypeScript Worker + Durable Object per room code, WebSocket protocol, authoritative engine execution, and disconnect grace window. Risk: sharing `src/engine/` cleanly between Expo Metro and Wrangler.
+- **Online room lobby, sync and reconnect UI (M2):** Create/Join room by 6-char code + nickname, ready states, synced remote dice/move animations, and reconnect recovery banner. Risk: desynced animation queues after rapid reconnects.
+- **Truth-or-Dare capture variant and prompt UI (M3):** Pluggable capture-challenge `VariantRules`, built-in Truth/Dare deck, prompt modal/sheet, and synced room resolution. Risk: prompt abandonment or timeout in online rooms.
+
+## Backlog
+
+### Variants & Polish
+- Custom user-authored Truth-or-Dare decks (user, 2026-12-28)
+- Additional tabletop board themes (user, 2026-12-28)
+- Configurable Classic house rules (quick 2-pawn mode, blockades) (user, 2026-12-28)

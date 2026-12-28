@@ -1,0 +1,44 @@
+# Architecture
+
+## Overview
+Ludo is an Expo (React Native) mobile app backed by a pure TypeScript game engine with zero framework imports. UI screens call the engine through local state and persist match snapshots locally so active games survive restarts. In Milestone 2, a Cloudflare Durable Object room server imports the exact same engine for authoritative dice rolls and cross-region WebSocket turn sync. In Milestone 3, interchangeable game variants plug into typed engine events.
+
+```mermaid
+flowchart TB
+  subgraph Mobile["Expo React Native App (Android & iOS)"]
+    routes["src/app/ (Expo Router routes)"]
+    screens["src/screens/ (Lobby, Board, Settings)"]
+    ui["src/components/ (Board SVG, Pawns, Dice, Sheets)"]
+    state["src/state/ (Match controller, adapters)"]
+    storage["src/storage/ (AsyncStorage persistence)"]
+    engine["src/engine/ (Pure TS Ludo rules, RNG, VariantRules)"]
+  end
+  subgraph Edge["Cloudflare Edge (Milestone 2)"]
+    do["Room Durable Object (WebSocket + Authoritative Engine)"]
+  end
+  routes --> screens --> ui
+  screens --> state
+  state --> storage
+  state --> engine
+  state -. "WebSocket (M2)" .-> do
+  do -. "Imports same pure engine" .-> engine
+```
+
+Imports flow: `src/app/` → `src/screens/` → `src/components/`, `src/state/`; `src/state/` → `src/engine/`, `src/storage/`; `src/engine/` imports only from `src/engine/`. Enforced by ESLint `no-restricted-imports` rule.
+
+## Modules
+| Path | Owns |
+| --- | --- |
+
+## Invariants
+
+## Glossary
+- **Pawn**: One of the 4 colored tokens belonging to a player.
+- **Yard**: A player's corner starting area holding pawns not yet in play.
+- **Outer Track**: The shared 52-tile loop around the board.
+- **Safe Tile**: A start or star tile (8 total) where pawns cannot be captured.
+- **Home Column**: A player's colored 5-tile final stretch leading to the center finish.
+- **Capture**: Landing on an opponent's pawn on a non-safe tile, sending it back to its yard.
+- **VariantRules**: Pluggable hook interface reacting to engine events without changing core rules.
+- **PendingPrompt**: A pause payload emitted by a variant (e.g., Truth-or-Dare) awaiting player resolution.
+- **Room Code**: A 6-character code identifying a Cloudflare Durable Object online room.
