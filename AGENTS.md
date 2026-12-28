@@ -18,6 +18,7 @@ One owner per concern. Extend it; never add a second.
 - Design tokens & tactile theme: `src/theme/`
 - Expo Router routes (routes only): `src/app/`
 - Screen bodies: `src/screens/`
+- Tabletop board, pawn, and dice UI: `src/components/`
 
 ## Gotchas
 - `pnpm 12` ignores `.npmrc` `node-linker`; use default isolated `pnpm` and `pnpm exec` (not `npx`) in scripts.
