@@ -24,7 +24,7 @@ flowchart TB
   do -. "Imports same pure engine" .-> engine
 ```
 
-Imports flow: `src/app/` → `src/screens/` → `src/engine/`, `src/storage/`, `src/theme/`; `src/storage/` → `src/engine/`; `src/engine/` imports only from `src/engine/`. Enforced by ESLint `no-restricted-imports` rule.
+Imports flow: `src/app/` → `src/screens/` → `src/components/`, `src/state/`, `src/engine/`, `src/storage/`, `src/theme/`; `src/state/` → `src/storage/`, `src/feedback/`, `src/engine/`; `src/storage/` → `src/engine/`; `src/engine/` imports only from `src/engine/`. Enforced by ESLint `no-restricted-imports` rule.
 
 ## Modules
 | Path | Owns |

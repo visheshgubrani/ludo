@@ -19,11 +19,15 @@ Exit result: pending
 | P01 | Project scaffold and walking skeleton | done | [plan](plans/P01-project-scaffold.md) |
 | P02 | Classic Ludo engine and variant hook seam | done | [plan](plans/P02-classic-ludo-engine.md) |
 | P03 | Tactile tabletop board, animations, dice and audio | done | [plan](plans/P03-tactile-board-animations-audio.md) |
-| P04 | Local lobby, CPU bots and auto-resume UI | approved | [plan](plans/P04-local-lobby-cpu-auto-resume.md) |
+| P04 | Local lobby, CPU bots and auto-resume UI | done | [plan](plans/P04-local-lobby-cpu-auto-resume.md) |
 
 ### Milestone 2: Online Rooms (Play Anywhere)
 Exit: Two devices on separate networks create and join a 6-character room with nicknames, play turns with authoritative server dice rolls, and recover cleanly from a disconnect.
 Exit result: pending
+
+| ID | Phase | Status | Plan |
+| --- | --- | --- | --- |
+| P05 | Online room server on Cloudflare Durable Objects | approved | [plan](plans/P05-online-room-server.md) |
 
 ### Milestone 3: Interchangeable Game Variants (Truth or Dare)
 Exit: Select Truth-or-Dare in local and online setup, trigger and resolve a capture challenge prompt on capture, and continue without regressing Classic Ludo tests.
@@ -33,9 +37,9 @@ Exit result: pending
 - [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
 - [ ] P02: launch the app on an Android emulator or device after upgrading from a saved skeleton snapshot → recovers cleanly to a fresh match and rolls without crashing
 - [ ] P03: play a 2P match on mid-range Android (roll, deploy, 6-step hop, stack, capture, mute, Reset + repeat turn 1, force-close mid-hop) → 60 fps motion, crisp audio/haptics, no lockup, accurate resume
+- [ ] P04: complete a 2P Human vs CPU match and a 4P Pass-and-Play match on Android, background mid-hop, force-close mid-game, reopen, and verify settings persist → 60 fps motion, responsive CPU turns, accurate auto-resume, and podium celebration
 
 ## Next
-- **Online room server on Cloudflare Durable Objects (M2):** TypeScript Worker + Durable Object per room code, WebSocket protocol, authoritative engine execution, and disconnect grace window. Risk: sharing `src/engine/` cleanly between Expo Metro and Wrangler.
 - **Online room lobby, sync and reconnect UI (M2):** Create/Join room by 6-char code + nickname, ready states, synced remote dice/move animations, and reconnect recovery banner. Risk: desynced animation queues after rapid reconnects.
 - **Truth-or-Dare capture variant and prompt UI (M3):** Pluggable capture-challenge `VariantRules`, built-in Truth/Dare deck, prompt modal/sheet, and synced room resolution. Risk: prompt abandonment or timeout in online rooms.
 
@@ -49,9 +53,7 @@ Exit result: pending
 ### Cleanup
 - Remove unused Expo starter images in `assets/images/` (`tabIcons/*`, `tutorial-web.png`, `react-logo*.png`, `expo-badge*.png`, `expo-logo.png`, `logo-glow.png`) (P01 review, 2026-12-28)
 - Extract shared `withNextRoll`/`rollExact` helpers across `src/engine/*.test.ts` (P02 review, 2026-12-28)
-- Randomize local match seed on new match/Reset/rematch in `HomeScreen` instead of hardcoded `INITIAL_SEED` (low, P03 review, 2026-12-28)
 - Delay `capture` sound/haptic cue until pawn arrival rather than tap time (low, P03 review, 2026-12-28)
-- Sequence or ignore in-flight `saveMatchSnapshot` calls that resolve after `handleReset` clears storage (low, P03 review, 2026-12-28)
 - Split `PawnToken.tsx` (419 lines) animation sequence builders before adding new pawn effects (P03 review, 2026-12-28)
 - S3 Surface error or keep Resume card when `clearMatchSnapshot` fails in `LobbyScreen.handleDiscardSaved` (P04 review, 2026-12-28)
 - S3 Align player-count toggle ARIA roles (`tablist` vs `radiogroup`/`radio`) in `LobbyScreen` (P04 review, 2026-12-28)

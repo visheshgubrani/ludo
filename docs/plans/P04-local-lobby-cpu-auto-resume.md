@@ -80,3 +80,8 @@ By: fresh subagent
 - `src/screens/lobby/index.tsx` `handleDiscardSaved` — S3 hides Resume card on failed delete → backlog
 - `src/screens/lobby/index.tsx` `LobbyScreen` — S3 `tablist` wraps `button`/`aria-checked` → backlog
 - `src/components/match/TurnHud.test.tsx` — S3 missing 3P HUD test → backlog
+
+### Outcome · 2026-12-28
+Delivered: pure CPU heuristic, persisted user settings, local match controller with CPU loop and AppState recovery, 2–4P TurnHud and PodiumModal, Settings modal, Match screen, Local Lobby with auto-resume, and removed HomeScreen.
+Specs: engine R12 added, board R7 updated, storage and match specs added.
+Manual: 1 to check
