@@ -207,6 +207,7 @@ function isRoomSnapshot(value: unknown): value is RoomSnapshot {
       'hostPlayerId',
       'seats',
       'seq',
+      'promptDeadlineMs',
     ])
   ) {
     return false;
@@ -221,7 +222,9 @@ function isRoomSnapshot(value: unknown): value is RoomSnapshot {
     isNonEmptyString(value.hostPlayerId) &&
     Array.isArray(value.seats) &&
     value.seats.every(isRoomSeat) &&
-    isNonNegativeInt(value.seq)
+    isNonNegativeInt(value.seq) &&
+    (value.promptDeadlineMs === null ||
+      (typeof value.promptDeadlineMs === 'number' && Number.isFinite(value.promptDeadlineMs)))
   );
 }
 

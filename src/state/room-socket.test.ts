@@ -58,6 +58,7 @@ function makeSnapshot(seq = 1): RoomSnapshot {
     variantId: 'classic',
     hostPlayerId: 'p1',
     seq,
+    promptDeadlineMs: null,
     seats: [
       {
         playerId: 'p1',

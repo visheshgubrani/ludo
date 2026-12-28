@@ -16,6 +16,7 @@ function makeRoomSnapshot(code = 'ABCD23'): RoomSnapshot {
     variantId: 'classic',
     hostPlayerId: 'p1',
     seq: 1,
+    promptDeadlineMs: null,
     seats: [
       {
         playerId: 'p1',

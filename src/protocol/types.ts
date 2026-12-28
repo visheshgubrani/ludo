@@ -12,6 +12,7 @@ export const MAX_WS_MESSAGE_BYTES = 8192;
 export const DISCONNECT_GRACE_MS = 60_000;
 export const IDLE_ROOM_TTL_MS = 30 * 60_000;
 export const CPU_TAKEOVER_STEP_MS = 800;
+export const PROMPT_TIMEOUT_MS = 60_000;
 
 export type RoomStatus = 'lobby' | 'playing' | 'finished';
 
@@ -34,6 +35,7 @@ export interface RoomSnapshot {
   readonly hostPlayerId: string;
   readonly seats: readonly RoomSeat[];
   readonly seq: number;
+  readonly promptDeadlineMs: number | null;
 }
 
 export type ApiErrorCode =

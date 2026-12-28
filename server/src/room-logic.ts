@@ -56,6 +56,7 @@ export function toRoomSnapshot(record: RoomRecord): RoomSnapshot {
     variantId: record.variantId,
     hostPlayerId: record.hostPlayerId,
     seq: record.seq,
+    promptDeadlineMs: null,
     seats: record.seats.map(({ tokenHash: _tokenHash, ...seat }) => seat),
   };
 }

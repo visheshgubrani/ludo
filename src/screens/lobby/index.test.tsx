@@ -239,6 +239,7 @@ describe('LobbyScreen', () => {
           variantId: 'classic',
           hostPlayerId: 'p1',
           seq: 1,
+          promptDeadlineMs: null,
           seats: [],
         },
       },

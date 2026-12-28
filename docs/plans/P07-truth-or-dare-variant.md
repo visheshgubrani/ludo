@@ -47,7 +47,7 @@ engine R3 R7 R10, rooms R7, match R7 R8, and board R8 keep holding.
   Done when: `server/src/room-handlers.ts` and `src/state/room-event-queue.ts` are extracted with no behavior change, both parent files are <400 lines, and Jest + `workerd` tests pass.
 - [x] P07-T02 Add Truth-or-Dare variant, deck, and registry in engine
   Done when: C1–C3 hold with Jest tests (capture trigger, CPU skip, multi-capture, deterministic draw, validation, JSON round-trip, Classic regression, I01).
-- [ ] P07-T03 Add prompt deadline field and validation to protocol
+- [x] P07-T03 Add prompt deadline field and validation to protocol
   Done when: C4 holds with Jest tests for `promptDeadlineMs` in HTTP/WS parsers and I02 purity.
 - [ ] P07-T04 Wire Truth-or-Dare, prompt timeout, and bot resolution in server
   Done when: C5–C6 hold with `workerd`/unit tests for `truth-or-dare` rooms, actor/outcome guards, receipt replay, 60 s `timed_out`, bot `auto_skipped`, reclaim re-arm, and legacy SQLite migration.

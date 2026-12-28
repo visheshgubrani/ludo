@@ -112,6 +112,7 @@ function makeRoom(status: RoomSnapshot['status'], seq: number, seats = makeSeats
     hostPlayerId: 'p1',
     seats,
     seq,
+    promptDeadlineMs: null,
   };
 }
 

@@ -1,6 +1,7 @@
 import { createMatch } from '../engine';
 import {
   MAX_SERVER_MESSAGE_BYTES,
+  PROMPT_TIMEOUT_MS,
   parseApiErrorBody,
   parseRoomSessionResponse,
   parseServerMessage,
@@ -32,6 +33,7 @@ function makeRoom(overrides: Partial<RoomSnapshot> = {}): RoomSnapshot {
     hostPlayerId: 'p1',
     seats: [makeSeat()],
     seq: 1,
+    promptDeadlineMs: null,
     ...overrides,
   };
 }
@@ -186,5 +188,46 @@ describe('parseServerMessage', () => {
         })
       ).ok
     ).toBe(false);
+  });
+
+  it('exports PROMPT_TIMEOUT_MS and validates promptDeadlineMs in HTTP and WS snapshots', () => {
+    expect(PROMPT_TIMEOUT_MS).toBe(60_000);
+
+    const validWithDeadline = makeRoom({ status: 'playing', promptDeadlineMs: 1_700_000_060_000 });
+    expect(
+      parseServerMessage(
+        JSON.stringify({ type: 'room_updated', seq: 2, room: validWithDeadline })
+      )
+    ).toEqual({
+      ok: true,
+      value: { type: 'room_updated', seq: 2, room: validWithDeadline },
+    });
+
+    const validSession = {
+      code: 'ABCD23',
+      playerId: 'p1',
+      sessionToken: 'tok-123',
+      room: makeRoom({ promptDeadlineMs: null }),
+    };
+    expect(parseRoomSessionResponse(validSession).ok).toBe(true);
+
+    const missingDeadline: Record<string, unknown> = { ...makeRoom() };
+    delete missingDeadline.promptDeadlineMs;
+    expect(parseRoomSessionResponse({ ...validSession, room: missingDeadline }).ok).toBe(false);
+    expect(
+      parseServerMessage(JSON.stringify({ type: 'room_updated', seq: 2, room: missingDeadline })).ok
+    ).toBe(false);
+
+    for (const badDeadline of ['soon', NaN, Infinity, true]) {
+      const badRoom = { ...makeRoom(), promptDeadlineMs: badDeadline };
+      expect(parseRoomSessionResponse({ ...validSession, room: badRoom }).ok).toBe(false);
+    }
+    // JSON.stringify turns NaN/Infinity into null; verify non-null invalid JSON types are rejected on WS frames.
+    for (const badDeadline of ['soon', true]) {
+      const badRoom = { ...makeRoom(), promptDeadlineMs: badDeadline };
+      expect(
+        parseServerMessage(JSON.stringify({ type: 'room_updated', seq: 2, room: badRoom })).ok
+      ).toBe(false);
+    }
   });
 });
