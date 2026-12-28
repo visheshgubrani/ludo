@@ -53,7 +53,7 @@ engine R3 R7 R10, rooms R7, match R7 R8, and board R8 keep holding.
   Done when: C5–C6 hold with `workerd`/unit tests for `truth-or-dare` rooms, actor/outcome guards, receipt replay, 60 s `timed_out`, bot `auto_skipped`, reclaim re-arm, and legacy SQLite migration.
 - [x] P07-T05 Wire prompt resolution in local and online controllers
   Done when: C7–C8 hold with Jest tests for local variant execution, mid-prompt persistence, CPU-prompt fallback, online `resolve_prompt` lock/guards, and haptics.
-- [ ] P07-T06 Build tactile ChallengePromptModal component
+- [x] P07-T06 Build tactile ChallengePromptModal component
   Done when: C9 holds with Jest tests for choice/reveal, Done/Skip callbacks, spectator countdown, clamped timer, disabled/error states, reduced motion, and `prompt.id` reset.
 - [ ] P07-T07 Wire variant UI across Lobby, Waiting Room, and Match
   Done when: C10–C11 hold with Jest tests for variant selection, Waiting Room badge, post-animation modal trigger, status copy, mid-prompt resume, plus `pnpm check:full` and `check_docs.py` green.
