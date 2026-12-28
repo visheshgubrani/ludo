@@ -50,7 +50,7 @@ engine R1–R4, R10, and R11 keep holding.
   Done when: C5–C7 and engine R2/R4/R10/R11 hold with `workerd` tests for SQLite persistence, colors, CSPRNG rolls, `resolve_prompt` actor checks, and idempotency.
 - [x] P05-T04 Implement Worker HTTP routes for create, join, and upgrade
   Done when: C2–C3 and C11 (no token logs) hold with `workerd` tests for create, collision retry, join errors (`400`/`404`/`409`), body cap, and WS upgrade.
-- [ ] P05-T05 Implement Hibernating WebSocket auth, lobby, and match sync
+- [x] P05-T05 Implement Hibernating WebSocket auth, lobby, and match sync
   Done when: C4–C8 hold with multi-client `workerd` tests for auth, socket replacement, lobby ready/leave/start, turn ownership, scrubbed RNG, and SQLite state.
 - [ ] P05-T06 Add disconnect grace, CPU takeover, and expiry alarms
   Done when: C9–C10 hold with `runDurableObjectAlarm` tests for <60 s reconnect, >60 s lobby removal/host promotion, CPU takeover/reclaim, and idle cleanup.
