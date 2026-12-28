@@ -1,5 +1,21 @@
-import { PAWNS_PER_PLAYER, PLAYER_COLORS, YARD_PROGRESS } from './board';
-import type { CreateMatchConfig, MatchState, PawnState, PlayerColor, PlayerState } from './types';
+import {
+  FINISH_PROGRESS,
+  HOME_COLUMN_START_PROGRESS,
+  PAWNS_PER_PLAYER,
+  PLAYER_COLORS,
+  YARD_PROGRESS,
+  getOuterTile,
+} from './board';
+import type {
+  CreateMatchConfig,
+  EngineResult,
+  GameEvent,
+  LegalMove,
+  MatchState,
+  PawnState,
+  PlayerColor,
+  PlayerState,
+} from './types';
 
 const UINT32_MOD = 0x100000000;
 const VALID_COLORS = new Set<string>(PLAYER_COLORS);
@@ -85,5 +101,163 @@ export function createMatch(config: CreateMatchConfig): MatchState {
     rankings: [],
     pendingPrompt: null,
     pendingTurn: null,
+  };
+}
+
+/** Deterministic PRNG step (Numerical Recipes LCG) so rolls reproduce identically across devices and server. */
+function nextRng(rngState: number): { value: number; nextState: number } {
+  const nextState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0;
+  return {
+    value: nextState / UINT32_MOD,
+    nextState,
+  };
+}
+
+function findNextActivePlayerIndex(
+  players: readonly PlayerState[],
+  rankings: readonly string[],
+  fromIndex: number
+): number {
+  const finished = new Set(rankings);
+  for (let offset = 1; offset <= players.length; offset += 1) {
+    const candidate = (fromIndex + offset) % players.length;
+    if (!finished.has(players[candidate].id)) {
+      return candidate;
+    }
+  }
+  return fromIndex;
+}
+
+function computeLegalMovesForDie(
+  state: MatchState,
+  playerId: string,
+  die: number
+): LegalMove[] {
+  const moves: LegalMove[] = [];
+  for (const pawn of state.pawns) {
+    if (pawn.playerId !== playerId || pawn.progress === FINISH_PROGRESS) {
+      continue;
+    }
+    if (pawn.progress === YARD_PROGRESS) {
+      if (die === 6) {
+        moves.push({
+          pawnId: pawn.id,
+          fromProgress: YARD_PROGRESS,
+          toProgress: 0,
+          deploysFromYard: true,
+          entersHomeColumn: false,
+          finishesPawn: false,
+          targetOuterTile: getOuterTile(pawn.color, 0),
+        });
+      }
+      continue;
+    }
+
+    const toProgress = pawn.progress + die;
+    if (toProgress > FINISH_PROGRESS) {
+      continue;
+    }
+    moves.push({
+      pawnId: pawn.id,
+      fromProgress: pawn.progress,
+      toProgress,
+      deploysFromYard: false,
+      entersHomeColumn:
+        pawn.progress < HOME_COLUMN_START_PROGRESS &&
+        toProgress >= HOME_COLUMN_START_PROGRESS &&
+        toProgress < FINISH_PROGRESS,
+      finishesPawn: toProgress === FINISH_PROGRESS,
+      targetOuterTile: getOuterTile(pawn.color, toProgress),
+    });
+  }
+  return moves;
+}
+
+export function getLegalMoves(state: MatchState): readonly LegalMove[] {
+  if (state.phase !== 'awaiting_move' || state.lastRoll === null) {
+    return [];
+  }
+  const currentPlayer = state.players[state.currentPlayerIndex];
+  return computeLegalMovesForDie(state, currentPlayer.id, state.lastRoll);
+}
+
+export function rollDice(state: MatchState): EngineResult {
+  if (state.phase === 'finished') {
+    return { ok: false, error: 'MATCH_FINISHED', state };
+  }
+  if (state.phase !== 'awaiting_roll') {
+    return { ok: false, error: 'INVALID_PHASE', state };
+  }
+
+  const currentPlayer = state.players[state.currentPlayerIndex];
+  const { value, nextState: nextRngState } = nextRng(state.rngState);
+  const die = Math.floor(value * 6) + 1;
+  const nextConsecutiveSixes = die === 6 ? state.consecutiveSixes + 1 : 0;
+  const rolledEvent: GameEvent = { type: 'dice_rolled', playerId: currentPlayer.id, value: die };
+
+  if (nextConsecutiveSixes === 3) {
+    const nextPlayerIndex = findNextActivePlayerIndex(
+      state.players,
+      state.rankings,
+      state.currentPlayerIndex
+    );
+    const nextPlayer = state.players[nextPlayerIndex];
+    return {
+      ok: true,
+      state: {
+        ...state,
+        rngState: nextRngState,
+        turnCount: state.turnCount + 1,
+        lastRoll: die,
+        consecutiveSixes: 0,
+        currentPlayerIndex: nextPlayerIndex,
+        phase: 'awaiting_roll',
+      },
+      events: [
+        rolledEvent,
+        { type: 'turn_forfeited', playerId: currentPlayer.id, reason: 'triple_six' },
+        { type: 'turn_changed', previousPlayerId: currentPlayer.id, nextPlayerId: nextPlayer.id },
+      ],
+    };
+  }
+
+  const legalMoves = computeLegalMovesForDie(state, currentPlayer.id, die);
+  if (legalMoves.length === 0) {
+    const nextPlayerIndex = findNextActivePlayerIndex(
+      state.players,
+      state.rankings,
+      state.currentPlayerIndex
+    );
+    const nextPlayer = state.players[nextPlayerIndex];
+    return {
+      ok: true,
+      state: {
+        ...state,
+        rngState: nextRngState,
+        turnCount: state.turnCount + 1,
+        lastRoll: die,
+        consecutiveSixes: 0,
+        currentPlayerIndex: nextPlayerIndex,
+        phase: 'awaiting_roll',
+      },
+      events: [
+        rolledEvent,
+        { type: 'turn_skipped', playerId: currentPlayer.id, reason: 'no_legal_moves' },
+        { type: 'turn_changed', previousPlayerId: currentPlayer.id, nextPlayerId: nextPlayer.id },
+      ],
+    };
+  }
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      rngState: nextRngState,
+      turnCount: state.turnCount + 1,
+      lastRoll: die,
+      consecutiveSixes: nextConsecutiveSixes,
+      phase: 'awaiting_move',
+    },
+    events: [rolledEvent],
   };
 }
