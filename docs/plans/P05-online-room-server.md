@@ -54,7 +54,7 @@ engine R1–R4, R10, and R11 keep holding.
   Done when: C4–C8 hold with multi-client `workerd` tests for auth, socket replacement, lobby ready/leave/start, turn ownership, scrubbed RNG, and SQLite state.
 - [x] P05-T06 Add disconnect grace, CPU takeover, and expiry alarms
   Done when: C9–C10 hold with `runDurableObjectAlarm` tests for <60 s reconnect, >60 s lobby removal/host promotion, CPU takeover/reclaim, and idle cleanup.
-- [ ] P05-T07 Wire workspace checks and add end-to-end room tests
+- [x] P05-T07 Wire workspace checks and add end-to-end room tests
   Done when: C11 holds with E2E match + reconnect tests (< 15 ms local sync), `pnpm check` (<60 s), and `pnpm check:full` passing.
 
 ## Acceptance
@@ -69,3 +69,7 @@ Manual:
 
 ### P05-T01 · result · 2026-12-28
 `server/` workspace with `wrangler@4.177.0`, `vitest@5.1.2`, and `@cloudflare/vitest-plugin@1.13.2` imports `../../src/engine` directly: `workerd` Vitest smoke test passed (593 ms), `wrangler deploy --dry-run` bundled 3.95 KiB (1.48 KiB gzip), and root `pnpm check:full` exported Android Hermes bundle (4.4 MB, 18 Jest suites / 170 tests). Proceed with `server/` workspace layout.
+
+### Ready for review · 2026-12-28
+Full check (`pnpm check:full`) → pass in 19.9 s (lint, typecheck, 19 Jest suites / 208 tests, `ludo-server` typecheck, 6 `workerd` Vitest suites / 23 tests, `wrangler deploy --dry-run` 65.65 KiB / gzip 14.04 KiB, Android Hermes export 4.4 MB). Docs check → 0 errors, 0 warnings.
+Phase diff: approval recorded on `P05-T01` per user instruction to build P05 in parallel; `handleAuthenticatedMessage`/`parseClientMessage`/`processAlarmTick`/`handleAuth` are flat message/phase handlers; `room-do.ts` (624) and `room-logic.ts` (410) each own one concern; `P05-T03` bundles `crypto`/`room-logic`/`room-storage`; `isPlainObject` avoids modifying `src/engine/` during parallel P04 work; `console.log(JSON.stringify(...))` is intentional structured Workers observability logging.

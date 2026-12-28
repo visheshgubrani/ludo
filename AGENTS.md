@@ -14,6 +14,8 @@ Stack: TypeScript, Expo (Expo Router), React Native, Reanimated, SVG, pnpm, Clou
 ## Where things live
 One owner per concern. Extend it; never add a second.
 - Pure game rules & variant seam: `src/engine/`
+- Shared room & WebSocket protocol: `src/protocol/`
+- Online room Worker & Durable Object: `server/`
 - Local match persistence: `src/storage/`
 - Design tokens & tactile theme: `src/theme/`
 - Expo Router routes (routes only): `src/app/`

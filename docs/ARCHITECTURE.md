@@ -36,6 +36,8 @@ Imports flow: `src/app/` → `src/screens/` → `src/components/`, `src/state/`,
 | `src/components/` | Tactile SVG board, animated pawns, tumbling die, Turn HUD, and Podium UI |
 | `src/feedback/` | Pooled `expo-audio` sound FX and `expo-haptics` wrapper |
 | `src/engine/` | Pure TypeScript Classic Ludo rules, deterministic RNG, VariantRules seam, and snapshot validator |
+| `src/protocol/` | Pure TypeScript room/WebSocket wire types, validators, and RNG-scrubbing helpers |
+| `server/` | Cloudflare Worker + SQLite `RoomDurableObject` for online rooms and Hibernating WebSockets |
 | `src/state/` | Local match controller, CPU loop, AppState recovery, and settings context |
 | `src/storage/` | AsyncStorage match snapshot and settings persistence with boundary validation |
 | `src/theme/` | Tactile tabletop color, spacing, radius, and shadow tokens |
