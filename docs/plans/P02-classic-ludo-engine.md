@@ -75,3 +75,8 @@ By: fresh subagent
 - `src/engine/game.test.ts` — `withNextRoll` and `rollExact` are copied in three engine test files — extract a shared helper module → backlog
 - `src/screens/home/index.test.tsx` `Roll is tapped twice` — concurrent `fireEvent.press` logs React 19 overlapping `act()` errors (from P01) — rework test press sequencing → backlog
 - `src/screens/home/index.tsx` `HomeScreen` — restored `awaiting_move` or `awaiting_prompt` snapshot makes Roll silently no-op until Reset — low priority; replaced by M1 board UI → backlog
+
+### Outcome · 2026-12-28
+Delivered: pure TypeScript Classic Ludo engine, deterministic rolling, full movement/capture/bonus/podium rules, `VariantRules` prompt pause-resume seam, full `isMatchState` boundary validation, and migrated storage and `HomeScreen` callers (skeleton deleted).
+Specs: engine R2 and R3 changed; R4–R11 added.
+Manual: 1 to check
