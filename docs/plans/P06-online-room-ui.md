@@ -51,7 +51,7 @@ rooms R1–R10, match R2 R5 R6, board R6–R9, and storage R1 keep holding.
   Done when: C1 holds with Jest tests for HTTP responses, every `ServerMessage` variant, invalid `MatchState`, and ESLint I02 purity.
 - [x] P06-T03 Add room session storage and HTTP API client
   Done when: C2 and C3 HTTP flows hold with tests for serialized storage, corrupt fallback, URL resolution, timeouts, error mapping, and zero token leaks.
-- [ ] P06-T04 Build WebSocket transport with heartbeat and reconnect
+- [x] P06-T04 Build WebSocket transport with heartbeat and reconnect
   Done when: C5 holds with fake-timer tests for `auth`, `ping`/`pong` timeout reconnect, backoff, stale sockets, and terminal closes (`room_closed`, `4001`, `4004`).
 - [ ] P06-T05 Build online room controller with animation queue
   Done when: C7 and C8 hold with fake-timer tests for turn locks, `clientActionId`, FIFO playback, cap flush, `seq` gap sync, snapshot flush, presence non-regression, and `AppState` recovery.
