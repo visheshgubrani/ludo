@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { DISCONNECT_GRACE_MS } from '../../src/protocol';
+import { DISCONNECT_GRACE_MS, PROMPT_TIMEOUT_MS } from '../../src/protocol';
 import { loadRoom, saveRoom } from '../src/room-storage';
 import { createHttpRoom, joinHttpRoom, openWsClient } from './ws-helpers';
 
@@ -244,5 +244,189 @@ describe('RoomDurableObject alarms (grace window, CPU takeover, expiry)', () => 
       expect(await state.storage.getAlarm()).toBe(futureExpiry);
     });
     host.close();
+  });
+
+  it('resolves overdue truth-or-dare prompts with timed_out, auto-skips bot prompt actors, and re-arms on reclaim', async () => {
+    const room = await createHttpRoom('Host', 2, 'truth-or-dare');
+    const guestJoin = await joinHttpRoom(room.code, 'Guest');
+    const host = await openWsClient(room.code);
+    const guest = await openWsClient(room.code);
+    host.send({ type: 'auth', sessionToken: room.sessionToken });
+    guest.send({ type: 'auth', sessionToken: guestJoin.sessionToken });
+    await host.nextMessage<'room_snapshot'>((m) => m.type === 'room_snapshot');
+    await guest.nextMessage<'room_snapshot'>((m) => m.type === 'room_snapshot');
+
+    guest.send({ type: 'set_ready', ready: true });
+    await host.nextMessage<'room_updated'>((m) => m.type === 'room_updated');
+    await guest.nextMessage<'room_updated'>((m) => m.type === 'room_updated');
+    host.send({ type: 'start_match' });
+    await host.nextMessage<'match_started'>((m) => m.type === 'match_started');
+    await guest.nextMessage<'match_started'>((m) => m.type === 'match_started');
+
+    // Stage a capture move so host captures guest on outer tile 5.
+    const stub = env.ROOMS.getByName(room.code);
+    await runInDurableObject(stub, async (_instance, state) => {
+      const record = loadRoom(state.storage.sql)!;
+      const stagedPawns = record.match!.pawns.map((pawn) => {
+        if (pawn.id === 'red-0') return { ...pawn, progress: 2 };
+        if (pawn.id === 'yellow-0') return { ...pawn, progress: 31 };
+        return pawn;
+      });
+      saveRoom(state.storage, {
+        ...record,
+        match: {
+          ...record.match!,
+          phase: 'awaiting_move',
+          lastRoll: 3,
+          pawns: stagedPawns,
+        },
+      });
+    });
+
+    host.send({ type: 'apply_move', pawnId: 'red-0', clientActionId: 'cap-1' });
+    const captured = await host.nextMessage<'game_events'>((m) => m.type === 'game_events');
+    await guest.nextMessage<'game_events'>((m) => m.type === 'game_events');
+    expect(captured.match.phase).toBe('awaiting_prompt');
+    expect(captured.room.promptDeadlineMs).not.toBeNull();
+    const promptId = captured.match.pendingPrompt!.id;
+
+    // Duplicate clientActionId replays the cached receipt.
+    host.send({ type: 'apply_move', pawnId: 'red-0', clientActionId: 'cap-1' });
+    const replayed = await host.nextMessage<'game_events'>((m) => m.type === 'game_events');
+    expect(replayed.seq).toBe(captured.seq);
+
+    // Non-actor and system-only outcomes from clients are rejected.
+    host.send({
+      type: 'resolve_prompt',
+      promptId,
+      outcome: 'truth_done',
+      clientActionId: 'bad-actor',
+    });
+    const wrongActorErr = await host.nextMessage<'error'>((m) => m.type === 'error');
+    expect(wrongActorErr.code).toBe('NOT_YOUR_TURN');
+
+    guest.send({
+      type: 'resolve_prompt',
+      promptId,
+      outcome: 'timed_out',
+      clientActionId: 'bad-outcome',
+    });
+    const badOutcomeErr = await guest.nextMessage<'error'>((m) => m.type === 'error');
+    expect(badOutcomeErr.code).toBe('ENGINE_ERROR');
+
+    // Expire the 60 s prompt deadline → timed_out resolves and grants attacker bonus roll.
+    await runInDurableObject(stub, async (_instance, state) => {
+      const record = loadRoom(state.storage.sql)!;
+      saveRoom(state.storage, { ...record, promptDeadlineMs: Date.now() - 1 } as typeof record);
+      await state.storage.setAlarm(Date.now() - 1);
+    });
+    await runDurableObjectAlarm(stub);
+    const timedOut = await host.nextMessage<'game_events'>((m) => m.type === 'game_events');
+    await guest.nextMessage<'game_events'>((m) => m.type === 'game_events');
+    expect(timedOut.match.phase).toBe('awaiting_roll');
+    expect(timedOut.match.currentPlayerIndex).toBe(0);
+    expect(timedOut.room.promptDeadlineMs).toBeNull();
+    expect(timedOut.events).toContainEqual({
+      type: 'prompt_resolved',
+      promptId,
+      actorPlayerId: guestJoin.playerId,
+      outcome: 'timed_out',
+    });
+
+    // Stage a second capture where the attacker (host) IS a bot, but victim (guest) is human → must NOT auto-skip.
+    await runInDurableObject(stub, async (_instance, state) => {
+      const record = loadRoom(state.storage.sql)!;
+      const stagedPawns = record.match!.pawns.map((pawn) => {
+        if (pawn.id === 'red-0') return { ...pawn, progress: 2 };
+        if (pawn.id === 'yellow-0') return { ...pawn, progress: 31 };
+        return pawn;
+      });
+      saveRoom(state.storage, {
+        ...record,
+        seats: record.seats.map((seat, idx) =>
+          idx === 0 ? { ...seat, botTakeover: true } : seat
+        ),
+        match: {
+          ...record.match!,
+          phase: 'awaiting_move',
+          lastRoll: 3,
+          pawns: stagedPawns,
+        },
+      });
+    });
+
+    host.send({ type: 'apply_move', pawnId: 'red-0', clientActionId: 'cap-2' });
+    const captured2 = await guest.nextMessage<'game_events'>((m) => m.type === 'game_events');
+    await host.nextMessage<'game_events'>((m) => m.type === 'game_events');
+    expect(captured2.match.phase).toBe('awaiting_prompt');
+    expect(captured2.room.promptDeadlineMs).not.toBeNull();
+    const promptId2 = captured2.match.pendingPrompt!.id;
+
+    // Now mark victim (guest) as botTakeover and fire alarm → auto_skipped resolves prompt.
+    await runInDurableObject(stub, async (_instance, state) => {
+      const record = loadRoom(state.storage.sql)!;
+      saveRoom(state.storage, {
+        ...record,
+        seats: record.seats.map((seat) =>
+          seat.playerId === guestJoin.playerId
+            ? { ...seat, connected: false, botTakeover: true }
+            : seat
+        ),
+        promptDeadlineMs: null,
+        cpuStepAtMs: Date.now() - 1,
+      } as typeof record);
+      await state.storage.setAlarm(Date.now() - 1);
+    });
+    // Wait: both seats can't be botTakeover simultaneously or room closes all_disconnected; restore host connected first.
+    await runInDurableObject(stub, async (_instance, state) => {
+      const record = loadRoom(state.storage.sql)!;
+      saveRoom(state.storage, {
+        ...record,
+        seats: record.seats.map((seat) =>
+          seat.playerId === room.playerId
+            ? { ...seat, connected: true, botTakeover: false }
+            : seat
+        ),
+      });
+    });
+    await runDurableObjectAlarm(stub);
+    const autoSkipped = await host.nextMessage<'game_events'>((m) => m.type === 'game_events');
+    expect(autoSkipped.match.phase).toBe('awaiting_roll');
+    expect(autoSkipped.room.promptDeadlineMs).toBeNull();
+    expect(autoSkipped.events).toContainEqual({
+      type: 'prompt_resolved',
+      promptId: promptId2,
+      actorPlayerId: guestJoin.playerId,
+      outcome: 'auto_skipped',
+    });
+
+    // Reclaim during awaiting_prompt with null promptDeadlineMs re-arms 60 s deadline.
+    await runInDurableObject(stub, async (_instance, state) => {
+      const record = loadRoom(state.storage.sql)!;
+      saveRoom(state.storage, {
+        ...record,
+        promptDeadlineMs: null,
+        match: {
+          ...record.match!,
+          phase: 'awaiting_prompt',
+          pendingPrompt: captured2.match.pendingPrompt,
+          pendingTurn: {
+            nextPlayerIndex: 0,
+            nextPhase: 'awaiting_roll',
+            consecutiveSixes: 0,
+            bonusRollReason: 'capture',
+          },
+        },
+      } as typeof record);
+    });
+    const beforeReclaim = Date.now();
+    const guestBack = await openWsClient(room.code);
+    guestBack.send({ type: 'auth', sessionToken: guestJoin.sessionToken });
+    const snap = await guestBack.nextMessage<'room_snapshot'>((m) => m.type === 'room_snapshot');
+    expect(snap.room.promptDeadlineMs).toBeGreaterThanOrEqual(beforeReclaim + PROMPT_TIMEOUT_MS - 100);
+
+    host.close();
+    guest.close();
+    guestBack.close();
   });
 });

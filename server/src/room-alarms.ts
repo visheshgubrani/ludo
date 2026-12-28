@@ -1,11 +1,11 @@
 import {
-  CPU_TAKEOVER_STEP_MS,
-  IDLE_ROOM_TTL_MS,
   sanitizeMatchForClient,
   type ServerMessage,
 } from '../../src/protocol';
 import {
+  applyPostMatchTimers,
   executeCpuTakeoverStep,
+  executeResolvePrompt,
   isActiveSeatBot,
   leaveRoomSeat,
   toRoomSnapshot,
@@ -31,6 +31,7 @@ export function computeNextAlarmMs(record: RoomRecord | null): number | null {
   const candidates = [
     record.expiresAtMs,
     record.cpuStepAtMs,
+    ...(record.status === 'playing' ? [record.promptDeadlineMs] : []),
     ...(record.status === 'finished' ? [] : record.seats.map((seat) => seat.graceDeadlineMs)),
   ];
   let nextMs: number | null = null;
@@ -114,23 +115,38 @@ export function processAlarmTick(
     return { kind: 'closed', reason: 'all_disconnected', seq: record.seq + 1 };
   }
 
+  if (
+    record.match?.phase === 'awaiting_prompt' &&
+    record.match.pendingPrompt !== null &&
+    !isActiveSeatBot(record) &&
+    record.promptDeadlineMs !== null &&
+    record.promptDeadlineMs <= nowMs
+  ) {
+    const resolved = executeResolvePrompt(
+      record,
+      record.match.pendingPrompt.actorPlayerId,
+      { promptId: record.match.pendingPrompt.id, outcome: 'timed_out' },
+      { allowSystemOutcomes: true }
+    );
+    if (resolved.ok) {
+      record = applyPostMatchTimers(resolved.record, nowMs);
+      messages.push({
+        type: 'game_events',
+        seq: record.seq,
+        events: resolved.events,
+        match: sanitizeMatchForClient(resolved.match),
+        room: toRoomSnapshot(record),
+      });
+      return { kind: 'updated', record, messages };
+    }
+  }
+
   if (isActiveSeatBot(record)) {
     const stepDue = record.cpuStepAtMs === null || record.cpuStepAtMs <= nowMs;
     if (stepDue) {
       const stepped = executeCpuTakeoverStep(record, entropySeed);
       if (stepped !== null) {
-        const nextStatusRecord: RoomRecord =
-          stepped.record.status === 'finished'
-            ? {
-                ...stepped.record,
-                expiresAtMs: nowMs + IDLE_ROOM_TTL_MS,
-                cpuStepAtMs: null,
-              }
-            : {
-                ...stepped.record,
-                cpuStepAtMs: isActiveSeatBot(stepped.record) ? nowMs + CPU_TAKEOVER_STEP_MS : null,
-              };
-        record = nextStatusRecord;
+        record = applyPostMatchTimers(stepped.record, nowMs);
         messages.push({
           type: 'game_events',
           seq: record.seq,

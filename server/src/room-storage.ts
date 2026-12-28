@@ -15,6 +15,7 @@ interface RoomMetaRow extends Record<string, SqlStorageValue> {
   match_json: string | null;
   expires_at_ms: number | null;
   cpu_step_at_ms: number | null;
+  prompt_deadline_ms: number | null;
 }
 
 interface RoomSeatRow extends Record<string, SqlStorageValue> {
@@ -45,7 +46,8 @@ export function initRoomSchema(sql: SqlStorage): void {
       seq INTEGER NOT NULL,
       match_json TEXT,
       expires_at_ms INTEGER,
-      cpu_step_at_ms INTEGER
+      cpu_step_at_ms INTEGER,
+      prompt_deadline_ms INTEGER
     );
     CREATE TABLE IF NOT EXISTS room_seats (
       seat_index INTEGER PRIMARY KEY,
@@ -66,6 +68,14 @@ export function initRoomSchema(sql: SqlStorage): void {
       PRIMARY KEY (player_id, client_action_id)
     );
   `);
+
+  const columns = sql
+    .exec<{ name: string }>('PRAGMA table_info(room_meta)')
+    .toArray()
+    .map((col) => col.name);
+  if (!columns.includes('prompt_deadline_ms')) {
+    sql.exec('ALTER TABLE room_meta ADD COLUMN prompt_deadline_ms INTEGER');
+  }
 }
 
 export function loadRoom(sql: SqlStorage): RoomRecord | null {
@@ -101,6 +111,7 @@ export function loadRoom(sql: SqlStorage): RoomRecord | null {
     seats,
     expiresAtMs: meta.expires_at_ms,
     cpuStepAtMs: meta.cpu_step_at_ms,
+    promptDeadlineMs: meta.prompt_deadline_ms ?? null,
   };
 }
 
@@ -109,8 +120,8 @@ export function saveRoom(storage: DurableObjectStorage, record: RoomRecord): voi
   storage.transactionSync(() => {
     sql.exec(
       `INSERT OR REPLACE INTO room_meta (
-        id, code, status, max_players, variant_id, host_player_id, seq, match_json, expires_at_ms, cpu_step_at_ms
-      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, code, status, max_players, variant_id, host_player_id, seq, match_json, expires_at_ms, cpu_step_at_ms, prompt_deadline_ms
+      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       record.code,
       record.status,
       record.maxPlayers,
@@ -119,7 +130,8 @@ export function saveRoom(storage: DurableObjectStorage, record: RoomRecord): voi
       record.seq,
       record.match === null ? null : JSON.stringify(record.match),
       record.expiresAtMs,
-      record.cpuStepAtMs
+      record.cpuStepAtMs,
+      record.promptDeadlineMs
     );
     sql.exec('DELETE FROM room_seats');
     for (let i = 0; i < record.seats.length; i += 1) {

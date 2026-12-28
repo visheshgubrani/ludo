@@ -229,7 +229,7 @@ describe('room state machine', () => {
         moved.record,
         'p2',
         { promptId: 'pr-1', outcome: 'done' },
-        pauseVariant
+        { variantOverride: pauseVariant }
       )
     ).toEqual({
       ok: false,
@@ -240,7 +240,7 @@ describe('room state machine', () => {
       moved.record,
       'p1',
       { promptId: 'pr-1', outcome: 'done' },
-      pauseVariant
+      { variantOverride: pauseVariant }
     );
     expect(resolved.ok).toBe(true);
     if (!resolved.ok) return;
@@ -319,6 +319,54 @@ describe('DO SQLite storage repository', () => {
       deleteRoom(state.storage);
       expect(loadRoom(sql)).toBeNull();
       expect(getActionReceipt(sql, 'p1', 'act-55')).toBeNull();
+    });
+  });
+
+  it('migrates legacy room_meta tables missing prompt_deadline_ms without losing existing rows', async () => {
+    const stub = env.ROOMS.getByName('MIGR23');
+    await runInDurableObject(stub, async (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec('DROP TABLE IF EXISTS room_meta');
+      sql.exec('DROP TABLE IF EXISTS room_seats');
+      sql.exec('DROP TABLE IF EXISTS action_receipts');
+      sql.exec(`
+        CREATE TABLE room_meta (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          code TEXT NOT NULL,
+          status TEXT NOT NULL,
+          max_players INTEGER NOT NULL,
+          variant_id TEXT NOT NULL,
+          host_player_id TEXT NOT NULL,
+          seq INTEGER NOT NULL,
+          match_json TEXT,
+          expires_at_ms INTEGER,
+          cpu_step_at_ms INTEGER
+        );
+        CREATE TABLE room_seats (
+          seat_index INTEGER PRIMARY KEY,
+          player_id TEXT NOT NULL UNIQUE,
+          name TEXT NOT NULL,
+          color TEXT NOT NULL,
+          token_hash TEXT NOT NULL,
+          ready INTEGER NOT NULL,
+          connected INTEGER NOT NULL,
+          bot_takeover INTEGER NOT NULL,
+          grace_deadline_ms INTEGER
+        );
+        INSERT INTO room_meta (
+          id, code, status, max_players, variant_id, host_player_id, seq, match_json, expires_at_ms, cpu_step_at_ms
+        ) VALUES (1, 'MIGR23', 'lobby', 2, 'classic', 'p1', 3, NULL, 1700000000000, NULL);
+        INSERT INTO room_seats (
+          seat_index, player_id, name, color, token_hash, ready, connected, bot_takeover, grace_deadline_ms
+        ) VALUES (0, 'p1', 'Host', 'red', 'h1', 1, 0, 0, NULL);
+      `);
+
+      initRoomSchema(sql);
+      const migrated = loadRoom(sql);
+      expect(migrated).not.toBeNull();
+      expect(migrated!.code).toBe('MIGR23');
+      expect(migrated!.seq).toBe(3);
+      expect((migrated as { promptDeadlineMs?: number | null }).promptDeadlineMs).toBeNull();
     });
   });
 });

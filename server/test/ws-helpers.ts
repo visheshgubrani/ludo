@@ -19,12 +19,13 @@ export interface TestWsClient {
 
 export async function createHttpRoom(
   nickname = 'Host',
-  maxPlayers: 2 | 3 | 4 = 2
+  maxPlayers: 2 | 3 | 4 = 2,
+  variantId = 'classic'
 ): Promise<CreateRoomResponse> {
   const res = await SELF.fetch('https://example.com/rooms', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ nickname, maxPlayers }),
+    body: JSON.stringify({ nickname, maxPlayers, variantId }),
   });
   if (res.status !== 201) {
     throw new Error(`createRoom failed: ${res.status}`);

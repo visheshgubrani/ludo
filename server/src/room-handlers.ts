@@ -1,7 +1,6 @@
 import {
-  CPU_TAKEOVER_STEP_MS,
   DISCONNECT_GRACE_MS,
-  IDLE_ROOM_TTL_MS,
+  PROMPT_TIMEOUT_MS,
   sanitizeMatchForClient,
   type ClientMessage,
   type ServerMessage,
@@ -9,6 +8,7 @@ import {
 } from '../../src/protocol';
 import { generateUint32Seed, verifyTokenHash } from './crypto';
 import {
+  applyPostMatchTimers,
   executeApplyMove,
   executeResolvePrompt,
   executeRollDice,
@@ -144,18 +144,7 @@ async function handleGameplayMessage(
     return;
   }
 
-  const nowMs = Date.now();
-  const nextRecord: RoomRecord =
-    result.record.status === 'finished'
-      ? {
-          ...result.record,
-          expiresAtMs: nowMs + IDLE_ROOM_TTL_MS,
-          cpuStepAtMs: null,
-        }
-      : {
-          ...result.record,
-          cpuStepAtMs: isActiveSeatBot(result.record) ? nowMs + CPU_TAKEOVER_STEP_MS : null,
-        };
+  const nextRecord = applyPostMatchTimers(result.record, Date.now());
 
   const outbound: ServerMessage = {
     type: 'game_events',
@@ -222,9 +211,15 @@ export async function handleRoomAuth(
     seq: latest.seq + 1,
     seats: updatedSeats,
   };
-  const updated: RoomRecord = isActiveSeatBot(reclaimed)
-    ? reclaimed
-    : { ...reclaimed, cpuStepAtMs: null };
+  const isPromptActorReclaim =
+    reclaimed.match?.phase === 'awaiting_prompt' &&
+    reclaimed.match.pendingPrompt?.actorPlayerId === matchedPlayerId &&
+    reclaimed.promptDeadlineMs === null;
+  const updated: RoomRecord = isPromptActorReclaim
+    ? { ...reclaimed, promptDeadlineMs: Date.now() + PROMPT_TIMEOUT_MS, cpuStepAtMs: null }
+    : isActiveSeatBot(reclaimed)
+      ? reclaimed
+      : { ...reclaimed, cpuStepAtMs: null };
   saveRoom(ctx.storage, updated);
   await ctx.syncAlarm(updated);
 

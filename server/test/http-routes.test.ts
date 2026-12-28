@@ -54,6 +54,16 @@ describe('HTTP room routes', () => {
     });
     expect(badVariant.status).toBe(400);
     await expect(badVariant.json()).resolves.toMatchObject({ error: 'UNSUPPORTED_VARIANT' });
+
+    const todRoom = await SELF.fetch('https://example.com/rooms', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ nickname: 'Host', maxPlayers: 2, variantId: 'truth-or-dare' }),
+    });
+    expect(todRoom.status).toBe(201);
+    const todBody = (await todRoom.json()) as CreateRoomResponse;
+    expect(todBody.room.variantId).toBe('truth-or-dare');
+    expect(todBody.room.promptDeadlineMs).toBeNull();
   });
 
   it('joins an open room and rejects missing, invalid, and full rooms', async () => {

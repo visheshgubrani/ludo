@@ -49,7 +49,7 @@ engine R3 R7 R10, rooms R7, match R7 R8, and board R8 keep holding.
   Done when: C1–C3 hold with Jest tests (capture trigger, CPU skip, multi-capture, deterministic draw, validation, JSON round-trip, Classic regression, I01).
 - [x] P07-T03 Add prompt deadline field and validation to protocol
   Done when: C4 holds with Jest tests for `promptDeadlineMs` in HTTP/WS parsers and I02 purity.
-- [ ] P07-T04 Wire Truth-or-Dare, prompt timeout, and bot resolution in server
+- [x] P07-T04 Wire Truth-or-Dare, prompt timeout, and bot resolution in server
   Done when: C5–C6 hold with `workerd`/unit tests for `truth-or-dare` rooms, actor/outcome guards, receipt replay, 60 s `timed_out`, bot `auto_skipped`, reclaim re-arm, and legacy SQLite migration.
 - [ ] P07-T05 Wire prompt resolution in local and online controllers
   Done when: C7–C8 hold with Jest tests for local variant execution, mid-prompt persistence, CPU-prompt fallback, online `resolve_prompt` lock/guards, and haptics.

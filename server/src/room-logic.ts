@@ -1,9 +1,11 @@
 import {
+  TRUTH_OR_DARE_PLAYER_OUTCOMES,
+  TRUTH_OR_DARE_VARIANT_ID,
   applyMove,
   chooseCpuMove,
-  classicVariant,
   createMatch,
   getDefaultSeatColors,
+  getVariantRules,
   resolvePrompt,
   rollDice,
   type EngineErrorCode,
@@ -14,7 +16,9 @@ import {
   type VariantRules,
 } from '../../src/engine';
 import {
+  CPU_TAKEOVER_STEP_MS,
   IDLE_ROOM_TTL_MS,
+  PROMPT_TIMEOUT_MS,
   type RoomSeat,
   type RoomSnapshot,
   type RoomStatus,
@@ -36,17 +40,11 @@ export interface RoomRecord {
   readonly seats: readonly StoredSeat[];
   readonly expiresAtMs: number | null;
   readonly cpuStepAtMs: number | null;
+  readonly promptDeadlineMs: number | null;
 }
-
-export const VARIANT_REGISTRY: Readonly<Record<string, VariantRules>> = {
-  classic: classicVariant,
-};
 
 const LOBBY_COLORS: readonly PlayerColor[] = ['red', 'green', 'yellow', 'blue'];
-
-export function getVariantRules(variantId: string): VariantRules | null {
-  return VARIANT_REGISTRY[variantId] ?? null;
-}
+const PLAYER_OUTCOMES_SET = new Set<string>(TRUTH_OR_DARE_PLAYER_OUTCOMES);
 
 export function toRoomSnapshot(record: RoomRecord): RoomSnapshot {
   return {
@@ -56,7 +54,7 @@ export function toRoomSnapshot(record: RoomRecord): RoomSnapshot {
     variantId: record.variantId,
     hostPlayerId: record.hostPlayerId,
     seq: record.seq,
-    promptDeadlineMs: null,
+    promptDeadlineMs: record.promptDeadlineMs,
     seats: record.seats.map(({ tokenHash: _tokenHash, ...seat }) => seat),
   };
 }
@@ -108,6 +106,7 @@ export function createRoomRecord(input: {
       ],
       expiresAtMs: input.nowMs + IDLE_ROOM_TTL_MS,
       cpuStepAtMs: null,
+      promptDeadlineMs: null,
     },
   };
 }
@@ -248,6 +247,7 @@ export function startRoomMatch(
       seats,
       expiresAtMs: null,
       cpuStepAtMs: null,
+      promptDeadlineMs: null,
     },
   };
 }
@@ -338,7 +338,7 @@ export function executeResolvePrompt(
   record: RoomRecord,
   actorPlayerId: string,
   input: { promptId: string; outcome: string; data?: JsonObject },
-  variantOverride?: VariantRules
+  options?: { readonly allowSystemOutcomes?: boolean; readonly variantOverride?: VariantRules }
 ): RoomLogicResult<{ record: RoomRecord; match: MatchState; events: readonly GameEvent[] }> {
   if (record.status !== 'playing' || record.match === null) {
     return { ok: false, error: 'INVALID_ROOM_STATUS' };
@@ -350,8 +350,15 @@ export function executeResolvePrompt(
   if (prompt.actorPlayerId !== actorPlayerId) {
     return { ok: false, error: 'NOT_YOUR_TURN' };
   }
+  if (
+    !options?.allowSystemOutcomes &&
+    record.variantId === TRUTH_OR_DARE_VARIANT_ID &&
+    !PLAYER_OUTCOMES_SET.has(input.outcome)
+  ) {
+    return { ok: false, error: 'ENGINE_ERROR', engineError: 'INVALID_PROMPT_OUTCOME' };
+  }
 
-  const variant = variantOverride ?? getVariantRules(record.variantId);
+  const variant = options?.variantOverride ?? getVariantRules(record.variantId);
   if (variant === null) {
     return { ok: false, error: 'UNSUPPORTED_VARIANT' };
   }
@@ -387,16 +394,45 @@ export function executeResolvePrompt(
       seq: record.seq + 1,
       match: result.state,
       seats: nextSeats,
+      promptDeadlineMs: null,
     },
   };
+}
+
+function getTurnActorId(match: MatchState): string {
+  if (match.phase === 'awaiting_prompt' && match.pendingPrompt !== null) {
+    return match.pendingPrompt.actorPlayerId;
+  }
+  return getActivePlayerId(match);
 }
 
 export function isActiveSeatBot(record: RoomRecord): boolean {
   if (record.status !== 'playing' || record.match === null) {
     return false;
   }
-  const activeId = getActivePlayerId(record.match);
-  return record.seats.some((seat) => seat.playerId === activeId && seat.botTakeover);
+  const actorId = getTurnActorId(record.match);
+  return record.seats.some((seat) => seat.playerId === actorId && seat.botTakeover);
+}
+
+export function applyPostMatchTimers(record: RoomRecord, nowMs: number): RoomRecord {
+  if (record.status === 'finished') {
+    return {
+      ...record,
+      expiresAtMs: nowMs + IDLE_ROOM_TTL_MS,
+      cpuStepAtMs: null,
+      promptDeadlineMs: null,
+    };
+  }
+  if (record.match?.phase === 'awaiting_prompt') {
+    return isActiveSeatBot(record)
+      ? { ...record, promptDeadlineMs: null, cpuStepAtMs: nowMs + CPU_TAKEOVER_STEP_MS }
+      : { ...record, promptDeadlineMs: nowMs + PROMPT_TIMEOUT_MS, cpuStepAtMs: null };
+  }
+  return {
+    ...record,
+    promptDeadlineMs: null,
+    cpuStepAtMs: isActiveSeatBot(record) ? nowMs + CPU_TAKEOVER_STEP_MS : null,
+  };
 }
 
 export function executeCpuTakeoverStep(
@@ -406,6 +442,18 @@ export function executeCpuTakeoverStep(
 ): { record: RoomRecord; match: MatchState; events: readonly GameEvent[] } | null {
   if (record.status !== 'playing' || record.match === null || !isActiveSeatBot(record)) {
     return null;
+  }
+
+  if (record.match.phase === 'awaiting_prompt' && record.match.pendingPrompt !== null) {
+    const resolved = executeResolvePrompt(
+      record,
+      record.match.pendingPrompt.actorPlayerId,
+      { promptId: record.match.pendingPrompt.id, outcome: 'auto_skipped' },
+      { allowSystemOutcomes: true, variantOverride }
+    );
+    return resolved.ok
+      ? { record: resolved.record, match: resolved.match, events: resolved.events }
+      : null;
   }
 
   const activeId = getActivePlayerId(record.match);
