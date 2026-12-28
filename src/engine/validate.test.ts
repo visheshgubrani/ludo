@@ -1,5 +1,5 @@
 import { FINISH_PROGRESS, getDefaultSeatColors } from './board';
-import { applyMove, createMatch, rollDice } from './game';
+import { applyMove, createMatch, resolvePrompt, rollDice } from './game';
 import type { MatchState, PlayerConfig, VariantRules } from './types';
 import { isMatchState } from './validate';
 
@@ -57,7 +57,7 @@ function makePausedState(count: 2 | 3 | 4): MatchState {
   return moved.state;
 }
 
-function makeFinishedState(): MatchState {
+function makeFinishedState(variant?: VariantRules): MatchState {
   let state = createMatch({ seed: 42, players: makePlayers(2) });
   state = {
     ...state,
@@ -68,7 +68,7 @@ function makeFinishedState(): MatchState {
     ),
   };
   const rolled = rollExact(state, 1);
-  const moved = applyMove(rolled, 'red-3');
+  const moved = applyMove(rolled, 'red-3', variant);
   if (!moved.ok) {
     throw new Error(`Expected finishing move, got ${moved.error}`);
   }
@@ -91,6 +91,32 @@ describe('isMatchState', () => {
 
   it('accepts a valid finished match state', () => {
     expect(isMatchState(makeFinishedState())).toBe(true);
+  });
+
+  it('accepts and resumes a valid awaiting_prompt state emitted on the match-winning move', () => {
+    const paused = makeFinishedState(promptVariant);
+    expect(paused.phase).toBe('awaiting_prompt');
+    expect(paused.rankings).toEqual(['p1', 'p2']);
+    expect(paused.pendingTurn?.nextPhase).toBe('finished');
+    expect(isMatchState(paused)).toBe(true);
+
+    const restored: unknown = JSON.parse(JSON.stringify(paused));
+    expect(isMatchState(restored)).toBe(true);
+    if (!isMatchState(restored)) {
+      return;
+    }
+
+    const resumed = resolvePrompt(
+      restored,
+      { promptId: 'prompt-1', actorPlayerId: 'p1', outcome: 'done' },
+      promptVariant
+    );
+    expect(resumed.ok).toBe(true);
+    if (resumed.ok) {
+      expect(resumed.state.phase).toBe('finished');
+      expect(resumed.state.rankings).toEqual(['p1', 'p2']);
+      expect(isMatchState(resumed.state)).toBe(true);
+    }
   });
 
   it('keeps serialized 4-player paused snapshots well under 50 KB JSON', () => {
@@ -220,6 +246,113 @@ describe('isMatchState', () => {
           pendingTurn: {
             ...paused.pendingTurn!,
             bonusRollReason: 'magic' as never,
+          },
+        };
+      },
+    ],
+    [
+      'awaiting_move with zero legal moves',
+      (s) => ({ ...s, phase: 'awaiting_move', lastRoll: 4 }),
+    ],
+    [
+      'ranked player without all 4 pawns finished',
+      () => ({
+        ...createMatch({ seed: 1, players: makePlayers(3) }),
+        rankings: ['p1'],
+        currentPlayerIndex: 1,
+      }),
+    ],
+    [
+      'player with all 4 pawns finished missing from rankings',
+      () => {
+        const base = createMatch({ seed: 1, players: makePlayers(3) });
+        return {
+          ...base,
+          pawns: base.pawns.map((pawn) =>
+            pawn.playerId === 'p1' ? { ...pawn, progress: FINISH_PROGRESS } : pawn
+          ),
+          currentPlayerIndex: 1,
+        };
+      },
+    ],
+    [
+      'finished match with unfinished non-final ranked player',
+      (s) => ({ ...s, phase: 'finished', rankings: ['p1', 'p2'] }),
+    ],
+    [
+      'finished match where auto-ranked last player also finished all pawns',
+      () => {
+        const finished = makeFinishedState();
+        return {
+          ...finished,
+          pawns: finished.pawns.map((pawn) => ({ ...pawn, progress: FINISH_PROGRESS })),
+        };
+      },
+    ],
+    [
+      'awaiting_prompt with pendingTurn.nextPhase finished and incomplete rankings',
+      () => {
+        const paused = makePausedState(2);
+        return {
+          ...paused,
+          pendingTurn: {
+            ...paused.pendingTurn!,
+            nextPhase: 'finished' as const,
+            bonusRollReason: null,
+          },
+        };
+      },
+    ],
+    [
+      'awaiting_prompt with pendingTurn.nextPhase finished and bonusRollReason',
+      () => {
+        const paused = makeFinishedState(promptVariant);
+        return {
+          ...paused,
+          pendingTurn: {
+            ...paused.pendingTurn!,
+            bonusRollReason: 'capture' as const,
+          },
+        };
+      },
+    ],
+    [
+      'awaiting_prompt with bonusRollReason pointing to another player',
+      () => {
+        const paused = makePausedState(2);
+        return {
+          ...paused,
+          pendingTurn: {
+            ...paused.pendingTurn!,
+            nextPlayerIndex: 1,
+            bonusRollReason: 'rolled_six' as const,
+          },
+        };
+      },
+    ],
+    [
+      'awaiting_prompt with pendingTurn resuming a ranked player',
+      () => {
+        const base = createMatch({ seed: 1, players: makePlayers(3) });
+        const withFinishedP1: MatchState = {
+          ...base,
+          pawns: base.pawns.map((pawn) =>
+            pawn.playerId === 'p1' ? { ...pawn, progress: FINISH_PROGRESS } : pawn
+          ),
+          rankings: ['p1'],
+          currentPlayerIndex: 1,
+        };
+        const rolled = rollExact(withFinishedP1, 6);
+        const moved = applyMove(rolled, 'green-0', promptVariant);
+        if (!moved.ok) {
+          throw new Error(`Expected paused move, got ${moved.error}`);
+        }
+        return {
+          ...moved.state,
+          pendingTurn: {
+            ...moved.state.pendingTurn!,
+            nextPlayerIndex: 0,
+            bonusRollReason: null,
           },
         };
       },

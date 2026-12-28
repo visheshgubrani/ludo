@@ -1,4 +1,5 @@
 import { FINISH_PROGRESS, PAWNS_PER_PLAYER, PLAYER_COLORS, YARD_PROGRESS } from './board';
+import { getLegalMoves } from './game';
 import type { BonusRollReason, MatchPhase, MatchState, PlayerColor } from './types';
 
 const UINT32_MOD = 0x100000000;
@@ -70,50 +71,62 @@ function validatePlayers(value: unknown): Map<string, PlayerColor> | null {
   return byId;
 }
 
-function validatePawns(value: unknown, playerColors: Map<string, PlayerColor>): boolean {
+function validatePawns(
+  value: unknown,
+  playerColors: Map<string, PlayerColor>
+): Set<string> | null {
   if (!Array.isArray(value) || value.length !== playerColors.size * PAWNS_PER_PLAYER) {
-    return false;
+    return null;
   }
   const seenPawnIds = new Set<string>();
   const counts = new Map<string, number>();
+  const finishedCounts = new Map<string, number>();
 
   for (const entry of value) {
     if (!isRecord(entry)) {
-      return false;
+      return null;
     }
     const { id, playerId, color, progress } = entry;
     if (!isNonEmptyTrimmedString(id) || seenPawnIds.has(id)) {
-      return false;
+      return null;
     }
     if (typeof playerId !== 'string' || !playerColors.has(playerId)) {
-      return false;
+      return null;
     }
     if (color !== playerColors.get(playerId)) {
-      return false;
+      return null;
     }
     if (
       !Number.isInteger(progress) ||
       (progress as number) < YARD_PROGRESS ||
       (progress as number) > FINISH_PROGRESS
     ) {
-      return false;
+      return null;
     }
     seenPawnIds.add(id);
     counts.set(playerId, (counts.get(playerId) ?? 0) + 1);
-  }
-
-  for (const playerId of playerColors.keys()) {
-    if (counts.get(playerId) !== PAWNS_PER_PLAYER) {
-      return false;
+    if (progress === FINISH_PROGRESS) {
+      finishedCounts.set(playerId, (finishedCounts.get(playerId) ?? 0) + 1);
     }
   }
-  return true;
+
+  const finishedPlayers = new Set<string>();
+  for (const playerId of playerColors.keys()) {
+    if (counts.get(playerId) !== PAWNS_PER_PLAYER) {
+      return null;
+    }
+    if (finishedCounts.get(playerId) === PAWNS_PER_PLAYER) {
+      finishedPlayers.add(playerId);
+    }
+  }
+  return finishedPlayers;
 }
 
 function validateRankings(
   value: unknown,
-  phase: MatchPhase,
-  playerColors: Map<string, PlayerColor>
+  expectsFullRankings: boolean,
+  playerColors: Map<string, PlayerColor>,
+  finishedPlayers: Set<string>
 ): Set<string> | null {
   if (!Array.isArray(value)) {
     return null;
@@ -125,8 +138,23 @@ function validateRankings(
     }
     seen.add(id);
   }
-  if (phase === 'finished' ? seen.size !== playerColors.size : seen.size >= playerColors.size) {
+  if (expectsFullRankings) {
+    if (seen.size !== playerColors.size || finishedPlayers.size !== playerColors.size - 1) {
+      return null;
+    }
+    const lastId = value[value.length - 1] as string;
+    if (finishedPlayers.has(lastId)) {
+      return null;
+    }
+    return seen;
+  }
+  if (seen.size >= playerColors.size || seen.size !== finishedPlayers.size) {
     return null;
+  }
+  for (const id of seen) {
+    if (!finishedPlayers.has(id)) {
+      return null;
+    }
   }
   return seen;
 }
@@ -151,7 +179,12 @@ function isValidPendingPrompt(value: unknown, playerColors: Map<string, PlayerCo
   return isRecord(payload) && isPlainJsonValue(payload);
 }
 
-function isValidPendingTurn(value: unknown, playerCount: number): boolean {
+function isValidPendingTurn(
+  value: unknown,
+  players: readonly Record<string, unknown>[],
+  rankings: Set<string>,
+  currentPlayerIndex: number
+): boolean {
   if (!isRecord(value)) {
     return false;
   }
@@ -159,7 +192,7 @@ function isValidPendingTurn(value: unknown, playerCount: number): boolean {
   const validIndex =
     Number.isInteger(nextPlayerIndex) &&
     (nextPlayerIndex as number) >= 0 &&
-    (nextPlayerIndex as number) < playerCount;
+    (nextPlayerIndex as number) < players.length;
   const validNextPhase = nextPhase === 'awaiting_roll' || nextPhase === 'finished';
   const validSixes =
     Number.isInteger(consecutiveSixes) &&
@@ -169,7 +202,20 @@ function isValidPendingTurn(value: unknown, playerCount: number): boolean {
     bonusRollReason === null ||
     (typeof bonusRollReason === 'string' &&
       VALID_BONUS_REASONS.has(bonusRollReason as BonusRollReason));
-  return validIndex && validNextPhase && validSixes && validBonus;
+  if (!validIndex || !validNextPhase || !validSixes || !validBonus) {
+    return false;
+  }
+  if (nextPhase === 'finished') {
+    return rankings.size === players.length && bonusRollReason === null;
+  }
+  const nextPlayerId = players[nextPlayerIndex as number].id as string;
+  if (rankings.has(nextPlayerId)) {
+    return false;
+  }
+  if (bonusRollReason !== null && nextPlayerIndex !== currentPlayerIndex) {
+    return false;
+  }
+  return true;
 }
 
 export function isMatchState(value: unknown): value is MatchState {
@@ -191,11 +237,24 @@ export function isMatchState(value: unknown): value is MatchState {
 
   const phase = value.phase as MatchPhase;
   const playerColors = validatePlayers(value.players);
-  if (playerColors === null || !validatePawns(value.pawns, playerColors)) {
+  if (playerColors === null) {
+    return false;
+  }
+  const finishedPlayers = validatePawns(value.pawns, playerColors);
+  if (finishedPlayers === null) {
     return false;
   }
 
-  const rankings = validateRankings(value.rankings, phase, playerColors);
+  const isFinishPending =
+    phase === 'awaiting_prompt' &&
+    isRecord(value.pendingTurn) &&
+    value.pendingTurn.nextPhase === 'finished';
+  const rankings = validateRankings(
+    value.rankings,
+    phase === 'finished' || isFinishPending,
+    playerColors,
+    finishedPlayers
+  );
   if (rankings === null) {
     return false;
   }
@@ -236,8 +295,14 @@ export function isMatchState(value: unknown): value is MatchState {
   if (phase === 'awaiting_prompt') {
     return (
       isValidPendingPrompt(value.pendingPrompt, playerColors) &&
-      isValidPendingTurn(value.pendingTurn, playerColors.size)
+      isValidPendingTurn(value.pendingTurn, players, rankings, currentIndex as number)
     );
   }
-  return value.pendingPrompt === null && value.pendingTurn === null;
+  if (value.pendingPrompt !== null || value.pendingTurn !== null) {
+    return false;
+  }
+  if (phase === 'awaiting_move') {
+    return getLegalMoves(value as unknown as MatchState).length > 0;
+  }
+  return true;
 }

@@ -50,7 +50,7 @@ Callers: `src/storage/match-storage.ts` and `src/screens/home/index.tsx` move to
   Done when: C8 (prompt errors) and C9 hold with tests for `classicVariant` and a fake capture-prompt variant verifying pause, action rejection while paused, and exact turn resume.
 - [x] P02-T05 Validate full snapshots and switch callers from skeleton
   Done when: C10 and engine R1 hold, earlier skeleton snapshots fall back to `null`, `src/engine/match.ts` is deleted, storage and `HomeScreen` tests pass, and `pnpm check:full` passes.
-- [ ] P02-T06 Fix review findings
+- [x] P02-T06 Fix review findings
   Done when: `isMatchState` accepts valid winning-move `awaiting_prompt` snapshots and rejects `rankings`/pawn-completion, zero-move `awaiting_move`, and `pendingTurn` inconsistencies, with tests for each.
 
 ## Acceptance
