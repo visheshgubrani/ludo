@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { isMatchState } from '../../src/engine';
+import { MAX_WS_MESSAGE_BYTES } from '../../src/protocol';
 import { loadRoom } from '../src/room-storage';
 import { createHttpRoom, joinHttpRoom, openWsClient } from './ws-helpers';
 
@@ -181,5 +182,75 @@ describe('Hibernating WebSocket auth, lobby, and match sync', () => {
 
     host.close();
     guest2.close();
+  });
+
+  it('rejects re-auth on an already-authenticated socket and oversized binary frames', async () => {
+    const room = await createHttpRoom('Host', 2);
+    const guestJoin = await joinHttpRoom(room.code, 'Guest');
+
+    const host = await openWsClient(room.code);
+    host.send({ type: 'auth', sessionToken: room.sessionToken });
+    await host.nextMessage<'room_snapshot'>((m) => m.type === 'room_snapshot');
+
+    // Attempt to switch identity on the already-authenticated socket.
+    host.send({ type: 'auth', sessionToken: guestJoin.sessionToken });
+    const reAuthErr = await host.nextMessage<'error'>((m) => m.type === 'error');
+    expect(reAuthErr.code).toBe('INVALID_MESSAGE');
+
+    // Oversized binary frame rejected before JSON decode.
+    host.ws.send(new Uint8Array(MAX_WS_MESSAGE_BYTES + 1));
+    const sizeErr = await host.nextMessage<'error'>((m) => m.type === 'error');
+    expect(sizeErr.code).toBe('MESSAGE_TOO_LARGE');
+
+    // Host remains connected; Guest was never falsely marked connected.
+    const stub = env.ROOMS.getByName(room.code);
+    await runInDurableObject(stub, async (_instance, state) => {
+      const record = loadRoom(state.storage.sql)!;
+      expect(record.seats[0].connected).toBe(true);
+      expect(record.seats[1].connected).toBe(false);
+    });
+
+    host.close();
+  });
+
+  it('suppresses duplicate disconnect events when webSocketError precedes webSocketClose', async () => {
+    const room = await createHttpRoom('Host', 2);
+    const guestJoin = await joinHttpRoom(room.code, 'Guest');
+
+    const host = await openWsClient(room.code);
+    const guest = await openWsClient(room.code);
+    host.send({ type: 'auth', sessionToken: room.sessionToken });
+    guest.send({ type: 'auth', sessionToken: guestJoin.sessionToken });
+    await host.nextMessage<'room_snapshot'>((m) => m.type === 'room_snapshot');
+    await guest.nextMessage<'room_snapshot'>((m) => m.type === 'room_snapshot');
+    await host.nextMessage<'player_presence'>(
+      (m) => m.type === 'player_presence' && m.playerId === guestJoin.playerId && m.connected
+    );
+
+    const stub = env.ROOMS.getByName(room.code);
+    let seqAfterError = 0;
+    await runInDurableObject(stub, async (instance, state) => {
+      const guestSocket = state.getWebSockets().find((ws) => {
+        const att = ws.deserializeAttachment() as { playerId?: string } | null;
+        return att?.playerId === guestJoin.playerId;
+      })!;
+      await instance.webSocketError(guestSocket);
+      seqAfterError = loadRoom(state.storage.sql)!.seq;
+      await instance.webSocketClose(guestSocket);
+      const seqAfterClose = loadRoom(state.storage.sql)!.seq;
+      expect(seqAfterClose).toBe(seqAfterError);
+    });
+
+    const firstDrop = await host.nextMessage<'player_presence'>(
+      (m) => m.type === 'player_presence' && m.playerId === guestJoin.playerId && !m.connected
+    );
+    expect(firstDrop.seq).toBe(seqAfterError);
+    const allDrops = host.messages.filter(
+      (m) => m.type === 'player_presence' && m.playerId === guestJoin.playerId && !m.connected
+    );
+    expect(allDrops).toHaveLength(0);
+
+    host.close();
+    guest.close();
   });
 });

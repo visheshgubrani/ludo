@@ -313,6 +313,12 @@ export function executeApplyMove(
   }
 
   const nextStatus: RoomStatus = result.state.phase === 'finished' ? 'finished' : 'playing';
+  const nextSeats =
+    nextStatus === 'finished'
+      ? record.seats.map((seat) =>
+          seat.graceDeadlineMs === null ? seat : { ...seat, graceDeadlineMs: null }
+        )
+      : record.seats;
   return {
     ok: true,
     match: result.state,
@@ -322,6 +328,7 @@ export function executeApplyMove(
       status: nextStatus,
       seq: record.seq + 1,
       match: result.state,
+      seats: nextSeats,
     },
   };
 }
@@ -363,6 +370,12 @@ export function executeResolvePrompt(
   }
 
   const nextStatus: RoomStatus = result.state.phase === 'finished' ? 'finished' : 'playing';
+  const nextSeats =
+    nextStatus === 'finished'
+      ? record.seats.map((seat) =>
+          seat.graceDeadlineMs === null ? seat : { ...seat, graceDeadlineMs: null }
+        )
+      : record.seats;
   return {
     ok: true,
     match: result.state,
@@ -372,6 +385,7 @@ export function executeResolvePrompt(
       status: nextStatus,
       seq: record.seq + 1,
       match: result.state,
+      seats: nextSeats,
     },
   };
 }

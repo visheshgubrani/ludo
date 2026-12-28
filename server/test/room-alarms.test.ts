@@ -190,4 +190,59 @@ describe('RoomDurableObject alarms (grace window, CPU takeover, expiry)', () => 
       expect(await state.storage.getAlarm()).toBeNull();
     });
   });
+
+  it('does not arm or re-arm disconnect grace alarms in a finished room', async () => {
+    const room = await createHttpRoom('Host', 2);
+    const guestJoin = await joinHttpRoom(room.code, 'Guest');
+    const host = await openWsClient(room.code);
+    const guest = await openWsClient(room.code);
+    host.send({ type: 'auth', sessionToken: room.sessionToken });
+    guest.send({ type: 'auth', sessionToken: guestJoin.sessionToken });
+    await host.nextMessage<'room_snapshot'>((m) => m.type === 'room_snapshot');
+    await guest.nextMessage<'room_snapshot'>((m) => m.type === 'room_snapshot');
+
+    guest.send({ type: 'set_ready', ready: true });
+    await host.nextMessage<'room_updated'>((m) => m.type === 'room_updated');
+    await guest.nextMessage<'room_updated'>((m) => m.type === 'room_updated');
+    host.send({ type: 'start_match' });
+    await host.nextMessage<'match_started'>((m) => m.type === 'match_started');
+    await guest.nextMessage<'match_started'>((m) => m.type === 'match_started');
+
+    const stub = env.ROOMS.getByName(room.code);
+    const futureExpiry = Date.now() + 30 * 60_000;
+    await runInDurableObject(stub, async (_instance, state) => {
+      const record = loadRoom(state.storage.sql)!;
+      saveRoom(state.storage, {
+        ...record,
+        status: 'finished',
+        expiresAtMs: futureExpiry,
+        cpuStepAtMs: null,
+        seats: record.seats.map((seat, idx) =>
+          idx === 0 ? { ...seat, connected: false, graceDeadlineMs: Date.now() - 1 } : seat
+        ),
+      });
+      await state.storage.setAlarm(Date.now() - 1);
+    });
+
+    await runDurableObjectAlarm(stub);
+    await runInDurableObject(stub, async (_instance, state) => {
+      const after = loadRoom(state.storage.sql)!;
+      expect(after.seats[0].graceDeadlineMs).toBeNull();
+      const alarm = await state.storage.getAlarm();
+      expect(alarm).toBe(futureExpiry);
+    });
+
+    // Closing the remaining socket in a finished room sets connected=false with null graceDeadlineMs.
+    guest.close();
+    const drop = await host.nextMessage<'player_presence'>(
+      (m) => m.type === 'player_presence' && m.playerId === guestJoin.playerId && !m.connected
+    );
+    expect(drop.graceDeadlineMs).toBeNull();
+    await runInDurableObject(stub, async (_instance, state) => {
+      const after = loadRoom(state.storage.sql)!;
+      expect(after.seats[1].graceDeadlineMs).toBeNull();
+      expect(await state.storage.getAlarm()).toBe(futureExpiry);
+    });
+    host.close();
+  });
 });

@@ -3,6 +3,7 @@ import {
   CPU_TAKEOVER_STEP_MS,
   DISCONNECT_GRACE_MS,
   IDLE_ROOM_TTL_MS,
+  MAX_WS_MESSAGE_BYTES,
   parseClientMessage,
   sanitizeMatchForClient,
   type ClientMessage,
@@ -521,6 +522,11 @@ export class RoomDurableObject extends DurableObject<Env> {
   }
 
   async webSocketMessage(ws: WebSocket, rawMessage: string | ArrayBuffer): Promise<void> {
+    if (typeof rawMessage !== 'string' && rawMessage.byteLength > MAX_WS_MESSAGE_BYTES) {
+      this.sendError(ws, 'MESSAGE_TOO_LARGE', 'Invalid WebSocket message.');
+      return;
+    }
+
     const raw = typeof rawMessage === 'string' ? rawMessage : textDecoder.decode(rawMessage);
     const parsed = parseClientMessage(raw);
     if (!parsed.ok) {
@@ -534,6 +540,10 @@ export class RoomDurableObject extends DurableObject<Env> {
     }
 
     if (parsed.value.type === 'auth') {
+      if (att?.authenticated) {
+        this.sendError(ws, 'INVALID_MESSAGE', 'Socket is already authenticated.');
+        return;
+      }
       await this.handleAuth(ws, parsed.value.sessionToken);
       return;
     }
@@ -559,16 +569,20 @@ export class RoomDurableObject extends DurableObject<Env> {
     if (record === null) {
       return;
     }
-    if (!record.seats.some((seat) => seat.playerId === att.playerId)) {
+    const seat = record.seats.find((entry) => entry.playerId === att.playerId);
+    if (!seat) {
+      return;
+    }
+    if (!seat.connected && (record.status === 'finished' || seat.graceDeadlineMs !== null || seat.botTakeover)) {
       return;
     }
 
-    const graceDeadlineMs = Date.now() + DISCONNECT_GRACE_MS;
+    const graceDeadlineMs = record.status === 'finished' ? null : Date.now() + DISCONNECT_GRACE_MS;
     const updated: RoomRecord = {
       ...record,
       seq: record.seq + 1,
-      seats: record.seats.map((seat) =>
-        seat.playerId === att.playerId ? { ...seat, connected: false, graceDeadlineMs } : seat
+      seats: record.seats.map((entry) =>
+        entry.playerId === att.playerId ? { ...entry, connected: false, graceDeadlineMs } : entry
       ),
     };
     saveRoom(this.ctx.storage, updated);

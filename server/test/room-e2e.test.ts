@@ -82,6 +82,8 @@ describe('online room end-to-end flow', () => {
     bobBack.send({ type: 'auth', sessionToken: bobJoin.sessionToken });
     const recovered = await bobBack.nextMessage<'room_snapshot'>((m) => m.type === 'room_snapshot');
     expect(recovered.match?.turnCount).toBe(current.turnCount);
+    expect(recovered.match?.seed).toBe(0);
+    expect(recovered.match?.rngState).toBe(0);
     expect(recovered.room.seats[1].connected).toBe(true);
     expect(recovered.room.seats[1].graceDeadlineMs).toBeNull();
 

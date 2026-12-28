@@ -56,7 +56,7 @@ engine R1–R4, R10, and R11 keep holding.
   Done when: C9–C10 hold with `runDurableObjectAlarm` tests for <60 s reconnect, >60 s lobby removal/host promotion, CPU takeover/reclaim, and idle cleanup.
 - [x] P05-T07 Wire workspace checks and add end-to-end room tests
   Done when: C11 holds with E2E match + reconnect tests (< 15 ms local sync), `pnpm check` (<60 s), and `pnpm check:full` passing.
-- [ ] P05-T08 Fix review findings
+- [x] P05-T08 Fix review findings
   Done when: finished-room disconnects cannot trigger a hot alarm loop, authenticated sockets reject duplicate `auth`, duplicate disconnect events are suppressed, oversized binary WS frames skip decoding, and `room_snapshot` scrubs RNG state in tests.
 
 ## Acceptance

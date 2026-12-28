@@ -28,12 +28,13 @@ export function computeNextAlarmMs(record: RoomRecord | null): number | null {
   if (record === null) {
     return null;
   }
-  let nextMs: number | null = null;
-  for (const candidate of [
+  const candidates = [
     record.expiresAtMs,
     record.cpuStepAtMs,
-    ...record.seats.map((seat) => seat.graceDeadlineMs),
-  ]) {
+    ...(record.status === 'finished' ? [] : record.seats.map((seat) => seat.graceDeadlineMs)),
+  ];
+  let nextMs: number | null = null;
+  for (const candidate of candidates) {
     if (candidate !== null && (nextMs === null || candidate < nextMs)) {
       nextMs = candidate;
     }
@@ -77,7 +78,12 @@ export function processAlarmTick(
     if (record.expiresAtMs !== null && record.expiresAtMs <= nowMs) {
       return { kind: 'closed', reason: 'expired', seq: record.seq + 1 };
     }
-    return { kind: 'updated', record, messages };
+    const clearedSeats = record.seats.some((seat) => seat.graceDeadlineMs !== null)
+      ? record.seats.map((seat) =>
+          seat.graceDeadlineMs === null ? seat : { ...seat, graceDeadlineMs: null }
+        )
+      : record.seats;
+    return { kind: 'updated', record: { ...record, seats: clearedSeats }, messages };
   }
 
   // status === 'playing'
