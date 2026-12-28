@@ -2,7 +2,7 @@
 
 Format: 6
 Kind: feature
-Approved: pending
+Approved: 2026-12-28 all
 Depends on: P03
 Read: engine R1 R3 R4 R9 R10, board R4 R6 R7 R8 R9, D001, D002, D004, I01
 
@@ -40,7 +40,7 @@ Routes (`src/app/_layout.tsx`, `src/app/index.tsx`, `src/app/match.tsx` (new), `
 | Minimum humans | Require ≥1 Human seat | Allow 0-Human matches | Prevents accidental non-interactive local matches |
 
 ## Tasks
-- [ ] P04-T01 Add deterministic CPU move heuristic in engine
+- [x] P04-T01 Add deterministic CPU move heuristic in engine
   Done when: C1 and engine R1 hold with unit tests for all priority tiers, threat escape, deterministic ties, and `null` on non-move phases.
 - [ ] P04-T02 Add persisted settings storage and SettingsProvider
   Done when: C2 holds with unit tests for round-trip, corrupted/partial JSON fallback, and storage error recovery; mounted in `_layout.tsx`.

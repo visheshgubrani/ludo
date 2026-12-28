@@ -19,7 +19,7 @@ Exit result: pending
 | P01 | Project scaffold and walking skeleton | done | [plan](plans/P01-project-scaffold.md) |
 | P02 | Classic Ludo engine and variant hook seam | done | [plan](plans/P02-classic-ludo-engine.md) |
 | P03 | Tactile tabletop board, animations, dice and audio | done | [plan](plans/P03-tactile-board-animations-audio.md) |
-| P04 | Local lobby, CPU bots and auto-resume UI | planned | [plan](plans/P04-local-lobby-cpu-auto-resume.md) |
+| P04 | Local lobby, CPU bots and auto-resume UI | approved | [plan](plans/P04-local-lobby-cpu-auto-resume.md) |
 
 ### Milestone 2: Online Rooms (Play Anywhere)
 Exit: Two devices on separate networks create and join a 6-character room with nicknames, play turns with authoritative server dice rolls, and recover cleanly from a disconnect.

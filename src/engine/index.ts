@@ -14,6 +14,7 @@ export {
   getOuterTile,
   isSafeTile,
 } from './board';
+export { chooseCpuMove } from './cpu';
 export { applyMove, createMatch, getLegalMoves, resolvePrompt, rollDice } from './game';
 export type {
   BonusRollReason,
