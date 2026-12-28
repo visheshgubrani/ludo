@@ -52,7 +52,7 @@ engine R1–R4, R10, and R11 keep holding.
   Done when: C2–C3 and C11 (no token logs) hold with `workerd` tests for create, collision retry, join errors (`400`/`404`/`409`), body cap, and WS upgrade.
 - [x] P05-T05 Implement Hibernating WebSocket auth, lobby, and match sync
   Done when: C4–C8 hold with multi-client `workerd` tests for auth, socket replacement, lobby ready/leave/start, turn ownership, scrubbed RNG, and SQLite state.
-- [ ] P05-T06 Add disconnect grace, CPU takeover, and expiry alarms
+- [x] P05-T06 Add disconnect grace, CPU takeover, and expiry alarms
   Done when: C9–C10 hold with `runDurableObjectAlarm` tests for <60 s reconnect, >60 s lobby removal/host promotion, CPU takeover/reclaim, and idle cleanup.
 - [ ] P05-T07 Wire workspace checks and add end-to-end room tests
   Done when: C11 holds with E2E match + reconnect tests (< 15 ms local sync), `pnpm check` (<60 s), and `pnpm check:full` passing.

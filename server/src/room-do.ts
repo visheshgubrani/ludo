@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
+  CPU_TAKEOVER_STEP_MS,
   DISCONNECT_GRACE_MS,
   IDLE_ROOM_TTL_MS,
   parseClientMessage,
@@ -9,6 +10,7 @@ import {
   type ServerMessage,
   type WsErrorCode,
 } from '../../src/protocol';
+import { computeNextAlarmMs, processAlarmTick } from './room-alarms';
 import {
   generatePlayerId,
   generateSessionToken,
@@ -21,6 +23,7 @@ import {
   executeApplyMove,
   executeResolvePrompt,
   executeRollDice,
+  isActiveSeatBot,
   joinRoomRecord,
   leaveRoomSeat,
   setSeatReady,
@@ -169,20 +172,7 @@ export class RoomDurableObject extends DurableObject<Env> {
   }
 
   private async syncAlarm(record: RoomRecord | null): Promise<void> {
-    if (record === null) {
-      await this.ctx.storage.deleteAlarm();
-      return;
-    }
-    let nextMs: number | null = null;
-    for (const candidate of [
-      record.expiresAtMs,
-      record.cpuStepAtMs,
-      ...record.seats.map((seat) => seat.graceDeadlineMs),
-    ]) {
-      if (candidate !== null && (nextMs === null || candidate < nextMs)) {
-        nextMs = candidate;
-      }
-    }
+    const nextMs = computeNextAlarmMs(record);
     if (nextMs === null) {
       await this.ctx.storage.deleteAlarm();
     } else {
@@ -357,16 +347,19 @@ export class RoomDurableObject extends DurableObject<Env> {
       replaced: false,
     } satisfies SocketAttachment);
 
-    const updated: RoomRecord = {
+    const updatedSeats = latest.seats.map((seat) =>
+      seat.playerId === matchedPlayerId
+        ? { ...seat, connected: true, botTakeover: false, graceDeadlineMs: null }
+        : seat
+    );
+    const reclaimed: RoomRecord = {
       ...latest,
       seq: latest.seq + 1,
-      cpuStepAtMs: latest.cpuStepAtMs,
-      seats: latest.seats.map((seat) =>
-        seat.playerId === matchedPlayerId
-          ? { ...seat, connected: true, botTakeover: false, graceDeadlineMs: null }
-          : seat
-      ),
+      seats: updatedSeats,
     };
+    const updated: RoomRecord = isActiveSeatBot(reclaimed)
+      ? reclaimed
+      : { ...reclaimed, cpuStepAtMs: null };
     saveRoom(this.ctx.storage, updated);
     await this.syncAlarm(updated);
 
@@ -494,14 +487,18 @@ export class RoomDurableObject extends DurableObject<Env> {
           return;
         }
 
+        const nowMs = Date.now();
         const nextRecord: RoomRecord =
           result.record.status === 'finished'
             ? {
                 ...result.record,
-                expiresAtMs: Date.now() + IDLE_ROOM_TTL_MS,
+                expiresAtMs: nowMs + IDLE_ROOM_TTL_MS,
                 cpuStepAtMs: null,
               }
-            : result.record;
+            : {
+                ...result.record,
+                cpuStepAtMs: isActiveSeatBot(result.record) ? nowMs + CPU_TAKEOVER_STEP_MS : null,
+              };
 
         const outbound: ServerMessage = {
           type: 'game_events',
@@ -596,5 +593,32 @@ export class RoomDurableObject extends DurableObject<Env> {
 
   async webSocketError(ws: WebSocket): Promise<void> {
     await this.handleSocketDisconnect(ws);
+  }
+
+  async alarm(): Promise<void> {
+    const record = loadRoom(this.ctx.storage.sql);
+    if (record === null) {
+      await this.ctx.storage.deleteAlarm();
+      return;
+    }
+
+    const outcome = processAlarmTick(record, Date.now(), generateUint32Seed());
+    if (outcome.kind === 'closed') {
+      this.broadcastAuthenticated({
+        type: 'room_closed',
+        seq: outcome.seq,
+        reason: outcome.reason,
+      });
+      deleteRoom(this.ctx.storage);
+      await this.syncAlarm(null);
+      this.closeAllSockets(1000, outcome.reason);
+      return;
+    }
+
+    saveRoom(this.ctx.storage, outcome.record);
+    await this.syncAlarm(outcome.record);
+    for (const message of outcome.messages) {
+      this.broadcastAuthenticated(message);
+    }
   }
 }
