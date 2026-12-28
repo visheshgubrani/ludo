@@ -46,7 +46,7 @@ engine R1–R4, R10, and R11 keep holding.
   Done when: `server/` builds (`wrangler deploy --dry-run`), runs `workerd` Vitest importing `src/engine/`, and root `pnpm check:full` passes.
 - [x] P05-T02 Define shared room protocol types and runtime validators
   Done when: C1 and engine R1/R3 hold with Jest tests for codes, nicknames, malformed/oversized frames, `sanitizeMatchForClient`, and ESLint purity rules.
-- [ ] P05-T03 Build room state machine and SQLite storage repository
+- [x] P05-T03 Build room state machine and SQLite storage repository
   Done when: C5–C7 and engine R2/R4/R10/R11 hold with `workerd` tests for SQLite persistence, colors, CSPRNG rolls, `resolve_prompt` actor checks, and idempotency.
 - [ ] P05-T04 Implement Worker HTTP routes for create, join, and upgrade
   Done when: C2–C3 and C11 (no token logs) hold with `workerd` tests for create, collision retry, join errors (`400`/`404`/`409`), body cap, and WS upgrade.
