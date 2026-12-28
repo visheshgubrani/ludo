@@ -19,6 +19,7 @@ One owner per concern. Extend it; never add a second.
 - Expo Router routes (routes only): `src/app/`
 - Screen bodies: `src/screens/`
 - Tabletop board, pawn, and dice UI: `src/components/`
+- Sound FX and haptics feedback: `src/feedback/`
 
 ## Gotchas
 - `pnpm 12` ignores `.npmrc` `node-linker`; use default isolated `pnpm` and `pnpm exec` (not `npx`) in scripts.

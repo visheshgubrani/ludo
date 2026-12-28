@@ -32,6 +32,7 @@ Imports flow: `src/app/` → `src/screens/` → `src/engine/`, `src/storage/`, `
 | `src/app/` | Expo Router route files only |
 | `src/screens/home/` | Home smoke screen wired to engine and storage |
 | `src/components/` | Tactile SVG board, animated pawns, and tumbling die UI |
+| `src/feedback/` | Pooled `expo-audio` sound FX and `expo-haptics` wrapper |
 | `src/engine/` | Pure TypeScript Classic Ludo rules, deterministic RNG, VariantRules seam, and snapshot validator |
 | `src/storage/` | AsyncStorage match snapshot persistence and boundary validation |
 | `src/theme/` | Tactile tabletop color, spacing, radius, and shadow tokens |

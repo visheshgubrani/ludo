@@ -1,0 +1,133 @@
+import * as Audio from 'expo-audio';
+import * as Haptics from 'expo-haptics';
+
+import type { GameEvent } from '@/engine';
+
+import { createMatchFeedback } from './sound-haptics';
+
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  selectionAsync: jest.fn().mockResolvedValue(undefined),
+  notificationAsync: jest.fn().mockResolvedValue(undefined),
+  ImpactFeedbackStyle: {
+    Light: 'light',
+    Medium: 'medium',
+    Heavy: 'heavy',
+  },
+  NotificationFeedbackType: {
+    Success: 'success',
+    Warning: 'warning',
+    Error: 'error',
+  },
+}));
+
+function makePlayerMock() {
+  return {
+    play: jest.fn(),
+    seekTo: jest.fn().mockResolvedValue(undefined),
+    release: jest.fn(),
+  };
+}
+
+describe('sound-haptics', () => {
+  let players: ReturnType<typeof makePlayerMock>[];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    players = [];
+    jest.mocked(Audio.createAudioPlayer).mockImplementation(() => {
+      const player = makePlayerMock();
+      players.push(player);
+      return player as unknown as Audio.AudioPlayer;
+    });
+  });
+
+  it('configures mixWithOthers audio mode with zero recording and creates pooled SFX players', () => {
+    const feedback = createMatchFeedback();
+
+    expect(Audio.setAudioModeAsync).toHaveBeenCalledWith({
+      playsInSilentMode: false,
+      interruptionMode: 'mixWithOthers',
+    });
+    expect(Audio.createAudioPlayer).toHaveBeenCalledTimes(5);
+
+    feedback.dispose();
+    for (const player of players) {
+      expect(player.release).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('maps engine events to SFX clips and matching haptic calls', () => {
+    const feedback = createMatchFeedback();
+    const events: GameEvent[] = [
+      { type: 'dice_rolled', playerId: 'p1', value: 6 },
+      { type: 'pawn_moved', playerId: 'p1', pawnId: 'red-0', fromProgress: 0, toProgress: 6 },
+      {
+        type: 'pawn_captured',
+        attackerPlayerId: 'p1',
+        attackerPawnId: 'red-0',
+        capturedPlayerId: 'p2',
+        capturedPawnId: 'yellow-0',
+        tile: 6,
+      },
+      { type: 'player_finished', playerId: 'p1', rank: 1 },
+      { type: 'turn_skipped', playerId: 'p2', reason: 'no_legal_moves' },
+    ];
+
+    feedback.playEvents(events);
+
+    expect(players[0].seekTo).toHaveBeenCalledWith(0);
+    expect(players[0].play).toHaveBeenCalledTimes(1);
+    expect(players[1].play).toHaveBeenCalledTimes(1);
+    expect(players[2].play).toHaveBeenCalledTimes(1);
+    expect(players[3].play).toHaveBeenCalledTimes(1);
+    expect(players[4].play).toHaveBeenCalledTimes(1);
+
+    expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
+    expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Medium);
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(
+      Haptics.NotificationFeedbackType.Success
+    );
+    expect(Haptics.selectionAsync).toHaveBeenCalled();
+    feedback.dispose();
+  });
+
+  it('honors live soundEnabled and hapticsEnabled toggles', () => {
+    const feedback = createMatchFeedback({ soundEnabled: false, hapticsEnabled: false });
+
+    feedback.playEvents([{ type: 'dice_rolled', playerId: 'p1', value: 4 }]);
+    expect(players[0].play).not.toHaveBeenCalled();
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+
+    feedback.setSoundEnabled(true);
+    feedback.playEvents([{ type: 'dice_rolled', playerId: 'p1', value: 4 }]);
+    expect(players[0].play).toHaveBeenCalledTimes(1);
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+
+    feedback.setHapticsEnabled(true);
+    feedback.setSoundEnabled(false);
+    feedback.playEvents([{ type: 'dice_rolled', playerId: 'p1', value: 4 }]);
+    expect(players[0].play).toHaveBeenCalledTimes(1);
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+
+    feedback.dispose();
+  });
+
+  it('silently degrades when native audio or haptics calls throw or reject', () => {
+    jest.mocked(Audio.setAudioModeAsync).mockRejectedValueOnce(new Error('no audio session'));
+    jest.mocked(Audio.createAudioPlayer).mockImplementationOnce(() => {
+      throw new Error('player unavailable');
+    });
+    jest.mocked(Haptics.impactAsync).mockRejectedValueOnce(new Error('no vibrator'));
+
+    const feedback = createMatchFeedback();
+
+    expect(() => {
+      feedback.playEvents([
+        { type: 'dice_rolled', playerId: 'p1', value: 2 },
+        { type: 'turn_forfeited', playerId: 'p1', reason: 'triple_six' },
+      ]);
+      feedback.dispose();
+    }).not.toThrow();
+  });
+});
