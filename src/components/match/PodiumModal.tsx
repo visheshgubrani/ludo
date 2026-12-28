@@ -9,7 +9,7 @@ export interface PodiumModalProps {
   readonly players: readonly PlayerState[];
   readonly rankings: readonly string[];
   readonly turnCount: number;
-  readonly onPlayAgain: () => void;
+  readonly onPlayAgain?: () => void;
   readonly onBackToLobby: () => void;
 }
 
@@ -81,18 +81,20 @@ export function PodiumModal({
           </View>
 
           <View style={styles.actions}>
-            <Pressable
-              role="button"
-              aria-label="Play Again"
-              onPress={onPlayAgain}
-              style={({ pressed }) => [
-                styles.primaryButton,
-                { backgroundColor: winnerPalette.fill, borderColor: winnerPalette.dark },
-                pressed && styles.buttonPressed,
-              ]}
-            >
-              <Text style={styles.primaryButtonText}>Play Again</Text>
-            </Pressable>
+            {onPlayAgain ? (
+              <Pressable
+                role="button"
+                aria-label="Play Again"
+                onPress={onPlayAgain}
+                style={({ pressed }) => [
+                  styles.primaryButton,
+                  { backgroundColor: winnerPalette.fill, borderColor: winnerPalette.dark },
+                  pressed && styles.buttonPressed,
+                ]}
+              >
+                <Text style={styles.primaryButtonText}>Play Again</Text>
+              </Pressable>
+            ) : null}
 
             <Pressable
               role="button"

@@ -16,6 +16,11 @@ import {
   loadMatchSnapshot,
   saveMatchSnapshot,
 } from '@/storage/match-storage';
+import {
+  type StoredRoomSession,
+  clearRoomSession,
+  loadRoomSession,
+} from '@/storage/room-session-storage';
 import { colors, radii, spacing } from '@/theme/tokens';
 
 import {
@@ -24,6 +29,8 @@ import {
   type SeatDraft,
   defaultSeatName,
 } from './LocalSetupCard';
+import { OnlineSetupCard } from './OnlineSetupCard';
+import { RejoinRoomCard } from './RejoinRoomCard';
 import { ResumeMatchCard } from './ResumeMatchCard';
 
 function createInitialSeats(): SeatDraft[] {
@@ -47,7 +54,9 @@ export function LobbyScreen() {
   const skipAutoResume = params.skipAutoResume === '1';
 
   const [checking, setChecking] = useState(true);
+  const [savedRoom, setSavedRoom] = useState<StoredRoomSession | null>(null);
   const [savedMatch, setSavedMatch] = useState<MatchState | null>(null);
+  const [mode, setMode] = useState<'local' | 'online'>('local');
   const [playerCount, setPlayerCount] = useState<PlayerCount>(2);
   const [seats, setSeats] = useState<SeatDraft[]>(createInitialSeats);
   const [starting, setStarting] = useState(false);
@@ -62,23 +71,28 @@ export function LobbyScreen() {
 
   useEffect(() => {
     let active = true;
-    loadMatchSnapshot()
-      .then((saved) => {
+    Promise.all([loadRoomSession().catch(() => null), loadMatchSnapshot().catch(() => null)])
+      .then(([roomSession, saved]) => {
         if (!active) return;
         const unfinished = saved !== null && saved.phase !== 'finished' ? saved : null;
-        if (!initialLaunchChecked && !skipAutoResume && unfinished !== null) {
-          initialLaunchChecked = true;
-          routerRef.current.replace('/match');
-          return;
+        if (!initialLaunchChecked && !skipAutoResume) {
+          if (roomSession !== null) {
+            initialLaunchChecked = true;
+            routerRef.current.replace({
+              pathname: '/room/[code]' as '/match',
+              params: { code: roomSession.code },
+            } as Parameters<typeof routerRef.current.replace>[0]);
+            return;
+          }
+          if (unfinished !== null) {
+            initialLaunchChecked = true;
+            routerRef.current.replace('/match');
+            return;
+          }
         }
         initialLaunchChecked = true;
+        setSavedRoom(roomSession);
         setSavedMatch(unfinished);
-        setChecking(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        initialLaunchChecked = true;
-        setSavedMatch(null);
         setChecking(false);
       });
     return () => {
@@ -134,6 +148,18 @@ export function LobbyScreen() {
   async function handleDiscardSaved() {
     await clearMatchSnapshot().catch(() => {});
     setSavedMatch(null);
+  }
+
+  async function handleDismissRoom() {
+    await clearRoomSession().catch(() => {});
+    setSavedRoom(null);
+  }
+
+  function handleEnterRoom(code: string) {
+    router.replace({
+      pathname: '/room/[code]' as '/match',
+      params: { code },
+    } as Parameters<typeof router.replace>[0]);
   }
 
   async function handleStartMatch() {
@@ -197,6 +223,13 @@ export function LobbyScreen() {
             <Text style={styles.settingsButtonText}>Settings</Text>
           </Pressable>
         </View>
+        {savedRoom !== null ? (
+          <RejoinRoomCard
+            session={savedRoom}
+            onRejoin={() => handleEnterRoom(savedRoom.code)}
+            onDismiss={() => void handleDismissRoom()}
+          />
+        ) : null}
         {savedMatch !== null ? (
           <ResumeMatchCard
             match={savedMatch}
@@ -204,16 +237,44 @@ export function LobbyScreen() {
             onDiscard={() => void handleDiscardSaved()}
           />
         ) : null}
-        <LocalSetupCard
-          playerCount={playerCount}
-          seats={seats}
-          starting={starting}
-          errorMessage={errorMessage}
-          onSelectCount={handleSelectCount}
-          onNameChange={handleNameChange}
-          onToggleKind={handleToggleKind}
-          onStartMatch={() => void handleStartMatch()}
-        />
+        <View style={styles.modeSwitch} role="tablist">
+          {(['local', 'online'] as const).map((option) => {
+            const selected = mode === option;
+            return (
+              <Pressable
+                key={option}
+                role="button"
+                aria-label={option === 'local' ? 'Local mode' : 'Online mode'}
+                aria-checked={selected}
+                accessibilityState={{ checked: selected }}
+                onPress={() => setMode(option)}
+                style={({ pressed }) => [
+                  styles.modeOption,
+                  selected && styles.modeOptionSelected,
+                  pressed && styles.buttonPressed,
+                ]}
+              >
+                <Text style={[styles.modeOptionText, selected && styles.modeOptionTextSelected]}>
+                  {option === 'local' ? 'Local' : 'Online'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {mode === 'local' ? (
+          <LocalSetupCard
+            playerCount={playerCount}
+            seats={seats}
+            starting={starting}
+            errorMessage={errorMessage}
+            onSelectCount={handleSelectCount}
+            onNameChange={handleNameChange}
+            onToggleKind={handleToggleKind}
+            onStartMatch={() => void handleStartMatch()}
+          />
+        ) : (
+          <OnlineSetupCard onEnterRoom={handleEnterRoom} />
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -281,6 +342,33 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: colors.ink,
+  },
+  modeSwitch: {
+    flexDirection: 'row',
+    backgroundColor: colors.hudSurface,
+    borderRadius: radii.pill,
+    padding: 4,
+    borderWidth: 1.5,
+    borderColor: colors.tabletopEdge,
+    gap: 4,
+  },
+  modeOption: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modeOptionSelected: {
+    backgroundColor: colors.ink,
+  },
+  modeOptionText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.ink,
+  },
+  modeOptionTextSelected: {
+    color: colors.white,
   },
   buttonPressed: {
     transform: [{ scale: 0.97 }],

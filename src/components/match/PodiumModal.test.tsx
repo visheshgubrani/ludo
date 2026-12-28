@@ -60,4 +60,23 @@ describe('PodiumModal', () => {
 
     expect(screen.getByTestId('podium-modal-overlay').props.animationType).toBe('none');
   });
+
+  it('omits Play Again button when onPlayAgain is not provided', async () => {
+    const onBackToLobby = jest.fn();
+    const user = userEvent.setup();
+
+    await render(
+      <PodiumModal
+        visible
+        players={players}
+        rankings={['p1', 'p2', 'p3']}
+        turnCount={20}
+        onBackToLobby={onBackToLobby}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'Play Again' })).toBeNull();
+    await user.press(screen.getByRole('button', { name: 'Back to Lobby' }));
+    expect(onBackToLobby).toHaveBeenCalledTimes(1);
+  });
 });

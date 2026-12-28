@@ -73,4 +73,34 @@ describe('TurnHud', () => {
 
     expect(screen.getByTestId('hud-player-p3')).not.toBeSelected();
   });
+
+  it('renders online seat presence badges with Bot > Offline > You > CPU priority', async () => {
+    const match = createMatch({
+      seed: 3,
+      players: [
+        { id: 'p1', name: 'Me', color: 'red', kind: 'human' },
+        { id: 'p2', name: 'Gone', color: 'green', kind: 'human' },
+        { id: 'p3', name: 'Taken', color: 'yellow', kind: 'human' },
+      ],
+    });
+
+    await render(
+      <TurnHud
+        players={match.players}
+        pawns={match.pawns}
+        currentPlayerIndex={0}
+        rankings={[]}
+        phase="awaiting_roll"
+        onlineSeats={{
+          p1: { isLocal: true, connected: true, botTakeover: false },
+          p2: { connected: false, botTakeover: false },
+          p3: { connected: false, botTakeover: true },
+        }}
+      />
+    );
+
+    expect(screen.getByText('You')).toBeOnTheScreen();
+    expect(screen.getByText('Offline')).toBeOnTheScreen();
+    expect(screen.getByText('Bot')).toBeOnTheScreen();
+  });
 });

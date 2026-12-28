@@ -3,6 +3,12 @@ import { fireEvent, render, screen, userEvent } from '@testing-library/react-nat
 
 import { FINISH_PROGRESS, createMatch, type MatchState } from '@/engine';
 import { MATCH_STORAGE_KEY, loadMatchSnapshot, saveMatchSnapshot } from '@/storage/match-storage';
+import {
+  loadRoomSession,
+  saveRoomSession,
+  type StoredRoomSession,
+} from '@/storage/room-session-storage';
+import * as roomApi from '@/state/room-api';
 
 import { LobbyScreen, resetLobbyAutoResumeForTests } from './index';
 
@@ -38,6 +44,14 @@ function makeSavedMatch(phase: MatchState['phase'] = 'awaiting_roll'): MatchStat
   return { ...base, turnCount: 5 };
 }
 
+const savedOnlineSession: StoredRoomSession = {
+  version: 1,
+  code: 'ABCD23',
+  playerId: 'p1',
+  sessionToken: 'secret-token-value',
+  nickname: 'Alice',
+};
+
 describe('LobbyScreen', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
@@ -45,6 +59,7 @@ describe('LobbyScreen', () => {
     mockPush.mockClear();
     mockReplace.mockClear();
     mockParams = {};
+    jest.restoreAllMocks();
   });
 
   it('auto-resumes directly to /match on cold launch with an unfinished snapshot', async () => {
@@ -128,5 +143,108 @@ describe('LobbyScreen', () => {
     expect(saved?.players.map((p) => p.color)).toEqual(['red', 'yellow']);
     expect(mockReplace).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith('/match');
+  });
+
+  it('prefers saved online room over local match on cold launch and shows Rejoin Room card on skipAutoResume', async () => {
+    await saveRoomSession(savedOnlineSession);
+    await saveMatchSnapshot(makeSavedMatch('awaiting_roll'));
+
+    await render(<LobbyScreen />);
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/room/[code]',
+      params: { code: 'ABCD23' },
+    });
+
+    await screen.unmount();
+    mockReplace.mockClear();
+    resetLobbyAutoResumeForTests();
+    mockParams = { skipAutoResume: '1' };
+
+    const user = userEvent.setup();
+    await render(<LobbyScreen />);
+    expect(await screen.findByTestId('rejoin-room-card')).toBeOnTheScreen();
+    expect(screen.getByTestId('resume-match-card')).toBeOnTheScreen();
+
+    await user.press(screen.getByRole('button', { name: 'Rejoin room' }));
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/room/[code]',
+      params: { code: 'ABCD23' },
+    });
+
+    await user.press(screen.getByRole('button', { name: 'Dismiss saved room' }));
+    expect(await loadRoomSession()).toBeNull();
+    expect(screen.queryByTestId('rejoin-room-card')).toBeNull();
+  });
+
+  it('validates Online mode inputs, surfaces API errors, guards double submit, and saves session without token in params', async () => {
+    let resolveCreate!: (value: Awaited<ReturnType<typeof roomApi.createOnlineRoom>>) => void;
+    const createSpy = jest.spyOn(roomApi, 'createOnlineRoom').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        })
+    );
+    const joinSpy = jest.spyOn(roomApi, 'joinOnlineRoom').mockResolvedValue({
+      ok: false,
+      code: 'ROOM_FULL',
+      message: 'This room is already full.',
+    });
+
+    const user = userEvent.setup();
+    await render(<LobbyScreen />);
+    await screen.findByText('New Match');
+
+    await user.press(screen.getByRole('button', { name: 'Online mode' }));
+    expect(screen.getByTestId('online-setup-card')).toBeOnTheScreen();
+
+    // Missing nickname shows inline error.
+    await user.press(screen.getByRole('button', { name: 'Create Room' }));
+    expect(screen.getByText('Enter a nickname (1–20 characters).')).toBeOnTheScreen();
+    expect(createSpy).not.toHaveBeenCalled();
+
+    // Invalid room code shows inline error.
+    await fireEvent.changeText(screen.getByLabelText('Online nickname'), 'Mira');
+    await fireEvent.changeText(screen.getByLabelText('Room code'), 'BAD');
+    await user.press(screen.getByRole('button', { name: 'Join Room' }));
+    expect(screen.getByText('Enter a valid 6-character room code.')).toBeOnTheScreen();
+    expect(joinSpy).not.toHaveBeenCalled();
+
+    // Server error renders inline.
+    await fireEvent.changeText(screen.getByLabelText('Room code'), 'ABCD23');
+    await user.press(screen.getByRole('button', { name: 'Join Room' }));
+    expect(await screen.findByText('This room is already full.')).toBeOnTheScreen();
+
+    // Create Room saves session and routes without sessionToken in params.
+    await user.press(screen.getByRole('button', { name: 'Online 3 players' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Create Room' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Create Room' }));
+    expect(createSpy).toHaveBeenCalledTimes(1);
+
+    resolveCreate({
+      ok: true,
+      value: {
+        code: 'EFGH45',
+        playerId: 'p1',
+        sessionToken: 'super-secret-tok',
+        room: {
+          code: 'EFGH45',
+          status: 'lobby',
+          maxPlayers: 3,
+          variantId: 'classic',
+          hostPlayerId: 'p1',
+          seq: 1,
+          seats: [],
+        },
+      },
+    });
+
+    await screen.findByText('Online Room');
+    const saved = await loadRoomSession();
+    expect(saved?.code).toBe('EFGH45');
+    expect(saved?.sessionToken).toBe('super-secret-tok');
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/room/[code]',
+      params: { code: 'EFGH45' },
+    });
   });
 });

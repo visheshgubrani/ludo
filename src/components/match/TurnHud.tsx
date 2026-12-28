@@ -9,12 +9,19 @@ import {
 } from '@/engine';
 import { colors, playerPalette, radii, spacing } from '@/theme/tokens';
 
+export interface OnlineSeatPresence {
+  readonly isLocal?: boolean;
+  readonly connected: boolean;
+  readonly botTakeover: boolean;
+}
+
 export interface TurnHudProps {
   readonly players: readonly PlayerState[];
   readonly pawns: readonly PawnState[];
   readonly currentPlayerIndex: number;
   readonly rankings: readonly string[];
   readonly phase: MatchPhase;
+  readonly onlineSeats?: Readonly<Record<string, OnlineSeatPresence>>;
 }
 
 const RANK_LABELS = ['1st', '2nd', '3rd', '4th'] as const;
@@ -25,6 +32,7 @@ export function TurnHud({
   currentPlayerIndex,
   rankings,
   phase,
+  onlineSeats,
 }: TurnHudProps) {
   const finishedByPlayer = new Map<string, number>();
   for (const pawn of pawns) {
@@ -70,11 +78,26 @@ export function TurnHud({
                 <View style={[styles.badge, { backgroundColor: palette.fill }]}>
                   <Text style={styles.badgeText}>{rankLabel}</Text>
                 </View>
-              ) : player.kind === 'cpu' ? (
-                <View style={styles.cpuBadge}>
-                  <Text style={styles.cpuBadgeText}>CPU</Text>
-                </View>
-              ) : null}
+              ) : (() => {
+                const presence = onlineSeats?.[player.id];
+                const tag = presence?.botTakeover
+                  ? 'Bot'
+                  : presence && !presence.connected
+                    ? 'Offline'
+                    : presence?.isLocal
+                      ? 'You'
+                      : player.kind === 'cpu'
+                        ? 'CPU'
+                        : null;
+                if (tag === null) {
+                  return null;
+                }
+                return (
+                  <View style={styles.cpuBadge}>
+                    <Text style={styles.cpuBadgeText}>{tag}</Text>
+                  </View>
+                );
+              })()}
             </View>
           </View>
         );

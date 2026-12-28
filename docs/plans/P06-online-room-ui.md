@@ -55,7 +55,7 @@ rooms R1–R10, match R2 R5 R6, board R6–R9, and storage R1 keep holding.
   Done when: C5 holds with fake-timer tests for `auth`, `ping`/`pong` timeout reconnect, backoff, stale sockets, and terminal closes (`room_closed`, `4001`, `4004`).
 - [x] P06-T05 Build online room controller with animation queue
   Done when: C7 and C8 hold with fake-timer tests for turn locks, `clientActionId`, FIFO playback, cap flush, `seq` gap sync, snapshot flush, presence non-regression, and `AppState` recovery.
-- [ ] P06-T06 Extend TurnHud, PodiumModal, and Lobby for Online mode
+- [x] P06-T06 Extend TurnHud, PodiumModal, and Lobby for Online mode
   Done when: C3, C4, C9 (HUD/podium), and C10 hold with tests for Local/Online switch, validation, double-submit guard, Rejoin card, cold-launch priority, badges, and podium exit.
 - [ ] P06-T07 Build unified Room screen and `/room/[code]` route
   Done when: C6–C10 hold with tests for waiting room, synced play, reconnect/terminal banners, Settings without WS drop, podium exit, plus `pnpm check:full` and `check_docs.py` green.
