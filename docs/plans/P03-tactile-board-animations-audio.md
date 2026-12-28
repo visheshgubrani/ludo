@@ -48,7 +48,7 @@ Screen (`src/screens/home/index.tsx`): 2P Pass-and-Play (`red` vs `yellow`) wire
   Done when: C2–C4 and C8 (reduced motion) hold with component tests for static board, pawn placement, legal rings, safe-tile z-order, and taps.
 - [x] P03-T03 Add step-hop and capture burst Reanimated sequences
   Done when: C4–C5, C8, and C10 (transform/opacity worklets) hold with tests for multi-step hops, deploy, multi-pawn capture + return, and reduced motion.
-- [ ] P03-T04 Build tumbling tactile die component
+- [x] P03-T04 Build tumbling tactile die component
   Done when: C6 and C8 hold with tests for tumble trigger, face settle, disabled/in-flight guard, accent color, and reduced motion.
 - [ ] P03-T05 Add expo-audio sound FX and haptics feedback
   Done when: C7 holds with `expo-audio` installed, WAVs in `assets/sounds/`, zero mic/background permissions in `app.json`, event tests, mute, and silent fallback.
