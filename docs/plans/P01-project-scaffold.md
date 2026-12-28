@@ -2,7 +2,7 @@
 
 Format: 6
 Kind: feature
-Approved: pending
+Approved: all
 Depends on: none
 Read: D001, D002, D003, D004, D005
 
@@ -28,7 +28,7 @@ Owners: pure engine → `src/engine/match.ts` (new); snapshot storage → `src/s
 | Storage | `@react-native-async-storage/async-storage` | SQLite / MMKV | Single < 50 KB snapshot needs minimal setup (D004) |
 
 ## Tasks
-- [ ] P01-T01 Scaffold Expo Router TypeScript project under `src/` with `pnpm`
+- [x] P01-T01 Scaffold Expo Router TypeScript project under `src/` with `pnpm`
   Done when: C1 holds; Expo Router uses `src/app/`, unused starter demo routes/components are removed, and `pnpm install` succeeds.
 - [ ] P01-T02 Configure Fast check, engine import boundary, and Full check
   Done when: C2 lint boundary and C5 scripts work; ESLint rejects a forbidden import in `src/engine/` and `pnpm check` passes.

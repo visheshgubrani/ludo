@@ -16,7 +16,7 @@ Exit result: pending
 
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
-| P01 | Project scaffold and walking skeleton | planned | [plan](plans/P01-project-scaffold.md) |
+| P01 | Project scaffold and walking skeleton | approved | [plan](plans/P01-project-scaffold.md) |
 
 ### Milestone 2: Online Rooms (Play Anywhere)
 Exit: Two devices on separate networks create and join a 6-character room with nicknames, play turns with authoritative server dice rolls, and recover cleanly from a disconnect.
