@@ -430,4 +430,73 @@ describe('useOnlineRoomController', () => {
     expect(ctrl.current.terminalError).toMatch(/closed|expired/i);
     expect(await loadRoomSession()).toBeNull();
   });
+
+  it('sends resolve_prompt only for the prompt actor under the single in-flight action lock', async () => {
+    await saveRoomSession({ ...SESSION, playerId: 'p2', nickname: 'Bob' });
+    const sockets: FakeSocket[] = [];
+    const ctrl = await mountOnlineController({ code: 'ABCD23', sockets });
+
+    const base = createMatch({
+      seed: 42,
+      variantId: 'truth-or-dare',
+      players: [
+        { id: 'p1', name: 'Alice', color: 'red', kind: 'human' },
+        { id: 'p2', name: 'Bob', color: 'yellow', kind: 'human' },
+      ],
+    });
+    const promptState: MatchState = {
+      ...base,
+      phase: 'awaiting_prompt',
+      pendingPrompt: {
+        id: 'tod-1',
+        type: 'truth_or_dare',
+        actorPlayerId: 'p2',
+        targetPlayerId: 'p1',
+        payload: {
+          tile: 5,
+          attackerPawnId: 'red-0',
+          capturedPawnId: 'yellow-0',
+          truthId: 't1',
+          truthText: 'T',
+          dareId: 'd1',
+          dareText: 'D',
+        },
+      },
+      pendingTurn: {
+        nextPlayerIndex: 0,
+        nextPhase: 'awaiting_roll',
+        consecutiveSixes: 0,
+        bonusRollReason: 'capture',
+      },
+    };
+
+    await act(async () => {
+      sockets[0].triggerOpen();
+      sockets[0].triggerJson({
+        type: 'room_snapshot',
+        seq: 1,
+        room: makeRoom('playing', 1),
+        match: sanitizeMatchForClient(promptState),
+      });
+    });
+
+    expect((ctrl.current as unknown as { isPromptActor: boolean }).isPromptActor).toBe(true);
+
+    await act(async () => {
+      const fn = (
+        ctrl.current as unknown as {
+          resolveChallenge: (outcome: 'truth_done' | 'dare_done' | 'skipped') => void;
+        }
+      ).resolveChallenge;
+      fn('truth_done');
+      fn('skipped'); // blocked by in-flight lock
+    });
+
+    const sent = sockets[0].sent
+      .map((s) => JSON.parse(s) as { type: string; promptId?: string; outcome?: string })
+      .filter((m) => m.type === 'resolve_prompt');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].promptId).toBe('tod-1');
+    expect(sent[0].outcome).toBe('truth_done');
+  });
 });

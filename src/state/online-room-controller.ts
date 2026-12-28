@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
-import type { GameEvent, MatchState, PlayerState } from '@/engine';
+import type { GameEvent, MatchState, PlayerState, TruthOrDarePlayerOutcome } from '@/engine';
 import { useMatchFeedback } from '@/feedback/sound-haptics';
 import {
   type RoomSeat,
@@ -52,6 +52,8 @@ export interface OnlineRoomController {
   readonly activePlayer: PlayerState | null;
   readonly localSeat: RoomSeat | null;
   readonly isMyTurn: boolean;
+  readonly isPromptActor: boolean;
+  readonly promptPending: boolean;
   readonly dieDisabled: boolean;
   readonly boardDisabled: boolean;
   readonly actionError: string | null;
@@ -60,6 +62,7 @@ export interface OnlineRoomController {
   readonly startMatch: () => void;
   readonly roll: () => void;
   readonly selectPawn: (pawnId: string) => void;
+  readonly resolveChallenge: (outcome: TruthOrDarePlayerOutcome) => void;
   readonly leaveRoom: () => Promise<void>;
   readonly handleDieAnimationEnd: () => void;
   readonly handleBoardAnimationStateChange: (animating: boolean) => void;
@@ -288,6 +291,12 @@ export function useOnlineRoomController({
       activePlayer &&
       activePlayer.id === session.playerId
   );
+  const isPromptActor = Boolean(
+    match?.phase === 'awaiting_prompt' &&
+      match.pendingPrompt &&
+      session &&
+      match.pendingPrompt.actorPlayerId === session.playerId
+  );
 
   const roll = useCallback(() => {
     if (
@@ -335,6 +344,45 @@ export function useOnlineRoomController({
     [connectionStatus, isAnimating, isFocused, isMyTurn, match?.phase, setPendingAction]
   );
 
+  const resolveChallenge = useCallback(
+    (outcome: TruthOrDarePlayerOutcome) => {
+      if (
+        !isFocused ||
+        !isPromptActor ||
+        match?.phase !== 'awaiting_prompt' ||
+        !match.pendingPrompt ||
+        connectionStatus !== 'connected' ||
+        pendingActionRef.current !== null ||
+        isAnimating()
+      ) {
+        return;
+      }
+      actionCounterRef.current += 1;
+      const actionId = nextClientActionId(actionCounterRef.current);
+      setActionError(null);
+      setPendingAction(actionId);
+      const sent =
+        clientRef.current?.send({
+          type: 'resolve_prompt',
+          promptId: match.pendingPrompt.id,
+          outcome,
+          clientActionId: actionId,
+        }) ?? false;
+      if (!sent) {
+        setPendingAction(null);
+      }
+    },
+    [
+      connectionStatus,
+      isAnimating,
+      isFocused,
+      isPromptActor,
+      match?.pendingPrompt,
+      match?.phase,
+      setPendingAction,
+    ]
+  );
+
   const leaveRoom = useCallback(async () => {
     const client = clientRef.current;
     if (roomRef.current?.status === 'lobby') {
@@ -367,6 +415,8 @@ export function useOnlineRoomController({
     activePlayer,
     localSeat,
     isMyTurn,
+    isPromptActor,
+    promptPending: pendingActionId !== null,
     dieDisabled: locked || !isMyTurn || match?.phase !== 'awaiting_roll',
     boardDisabled: locked || !isMyTurn || match?.phase !== 'awaiting_move',
     actionError,
@@ -375,6 +425,7 @@ export function useOnlineRoomController({
     startMatch,
     roll,
     selectPawn,
+    resolveChallenge,
     leaveRoom,
     handleDieAnimationEnd: eventQueue.handleDieAnimationEnd,
     handleBoardAnimationStateChange: eventQueue.handleBoardAnimationStateChange,

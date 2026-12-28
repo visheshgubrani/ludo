@@ -6,9 +6,13 @@ import {
   type GameEvent,
   type MatchState,
   type PlayerState,
+  type TruthOrDarePlayerOutcome,
   applyMove,
   chooseCpuMove,
+  classicVariant,
   createMatch,
+  getVariantRules,
+  resolvePrompt,
   rollDice,
 } from '@/engine';
 import { useMatchFeedback } from '@/feedback/sound-haptics';
@@ -50,6 +54,7 @@ export interface MatchController {
   readonly boardDisabled: boolean;
   readonly roll: () => void;
   readonly selectPawn: (pawnId: string) => void;
+  readonly resolveChallenge: (outcome: TruthOrDarePlayerOutcome) => void;
   readonly rematch: () => void;
   readonly resetMatch: () => void;
   readonly discardMatch: () => Promise<void>;
@@ -264,7 +269,8 @@ export function useMatchController({
         return;
       }
 
-      const moved = applyMove(current, pawnId);
+      const variant = getVariantRules(current.variantId) ?? classicVariant;
+      const moved = applyMove(current, pawnId, variant);
       if (!moved.ok) {
         return;
       }
@@ -279,6 +285,47 @@ export function useMatchController({
       playEventsRef.current(moved.events);
     },
     [startBoardLock]
+  );
+
+  const executeResolvePrompt = useCallback(
+    (outcome: TruthOrDarePlayerOutcome | 'auto_skipped') => {
+      const current = matchRef.current;
+      if (
+        !hydratedRef.current ||
+        !current ||
+        current.phase !== 'awaiting_prompt' ||
+        current.pendingPrompt === null ||
+        boardAnimatingRef.current
+      ) {
+        return;
+      }
+      const variant = getVariantRules(current.variantId) ?? classicVariant;
+      const resumed = resolvePrompt(
+        current,
+        {
+          promptId: current.pendingPrompt.id,
+          actorPlayerId: current.pendingPrompt.actorPlayerId,
+          outcome,
+        },
+        variant
+      );
+      if (!resumed.ok) {
+        return;
+      }
+      matchRef.current = resumed.state;
+      setMatch(resumed.state);
+      setLastEvents(resumed.events);
+      void saveMatchSnapshot(resumed.state).catch(() => {});
+      playEventsRef.current(resumed.events);
+    },
+    []
+  );
+
+  const resolveChallenge = useCallback(
+    (outcome: TruthOrDarePlayerOutcome) => {
+      executeResolvePrompt(outcome);
+    },
+    [executeResolvePrompt]
   );
 
   const roll = useCallback(() => {
@@ -339,12 +386,27 @@ export function useMatchController({
       !isFocused ||
       !isAppActive ||
       !match ||
-      !isCpuTurn ||
       isDieRolling ||
       isBoardAnimating ||
-      match.phase === 'finished' ||
-      match.phase === 'awaiting_prompt'
+      match.phase === 'finished'
     ) {
+      return;
+    }
+
+    if (match.phase === 'awaiting_prompt') {
+      const promptActor = match.pendingPrompt
+        ? match.players.find((player) => player.id === match.pendingPrompt?.actorPlayerId)
+        : null;
+      if (promptActor?.kind === 'cpu') {
+        cpuTimerRef.current = setTimeout(() => {
+          cpuTimerRef.current = null;
+          executeResolvePrompt('auto_skipped');
+        }, Math.min(150, CPU_DELAYS_MS[settings.cpuSpeed].move));
+      }
+      return clearCpuTimer;
+    }
+
+    if (!isCpuTurn) {
       return;
     }
 
@@ -391,6 +453,7 @@ export function useMatchController({
     clearCpuTimer,
     executeRoll,
     executeMove,
+    executeResolvePrompt,
   ]);
 
   const dieDisabled =
@@ -422,6 +485,7 @@ export function useMatchController({
     boardDisabled,
     roll,
     selectPawn,
+    resolveChallenge,
     rematch: restartWithCurrentPlayers,
     resetMatch: restartWithCurrentPlayers,
     discardMatch,

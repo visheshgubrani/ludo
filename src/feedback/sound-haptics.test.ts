@@ -130,4 +130,45 @@ describe('sound-haptics', () => {
       feedback.dispose();
     }).not.toThrow();
   });
+
+  it('triggers subtle haptics on prompt_opened and prompt_resolved and respects hapticsEnabled', () => {
+    const feedback = createMatchFeedback({ soundEnabled: true, hapticsEnabled: true });
+
+    feedback.playEvents([
+      {
+        type: 'prompt_opened',
+        prompt: {
+          id: 'tod-1',
+          type: 'truth_or_dare',
+          actorPlayerId: 'p2',
+          targetPlayerId: 'p1',
+          payload: { truthText: 'Hi', dareText: 'Wave' },
+        },
+      },
+      {
+        type: 'prompt_resolved',
+        promptId: 'tod-1',
+        actorPlayerId: 'p2',
+        outcome: 'truth_done',
+      },
+    ]);
+
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(
+      Haptics.NotificationFeedbackType.Warning
+    );
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+
+    jest.clearAllMocks();
+    feedback.setHapticsEnabled(false);
+    feedback.playEvents([
+      {
+        type: 'prompt_resolved',
+        promptId: 'tod-1',
+        actorPlayerId: 'p2',
+        outcome: 'skipped',
+      },
+    ]);
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+    feedback.dispose();
+  });
 });

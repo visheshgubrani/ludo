@@ -365,4 +365,95 @@ describe('useMatchController', () => {
     expect(mounted.current.match).toBeNull();
     expect(await loadMatchSnapshot()).toBeNull();
   });
+
+  it('opens and persists a Truth-or-Dare prompt on capture and resolves it back to attacker bonus roll', async () => {
+    const base = createMatch({
+      seed: 42,
+      variantId: 'truth-or-dare',
+      players: [
+        { id: 'p1', name: 'Alice', color: 'red', kind: 'human' },
+        { id: 'p2', name: 'Bob', color: 'yellow', kind: 'human' },
+      ],
+    });
+    const staged: MatchState = {
+      ...base,
+      phase: 'awaiting_move',
+      lastRoll: 3,
+      pawns: base.pawns.map((pawn) => {
+        if (pawn.id === 'red-0') return { ...pawn, progress: 2 };
+        if (pawn.id === 'yellow-0') return { ...pawn, progress: 31 };
+        return pawn;
+      }),
+    };
+    await saveMatchSnapshot(staged);
+
+    const mounted = await mountController();
+    await act(async () => {
+      mounted.current.selectPawn('red-0');
+    });
+    expect(mounted.current.match?.phase).toBe('awaiting_prompt');
+    const savedPrompt = await loadMatchSnapshot();
+    expect(savedPrompt?.phase).toBe('awaiting_prompt');
+    expect(savedPrompt?.pendingPrompt?.actorPlayerId).toBe('p2');
+
+    await act(async () => {
+      mounted.current.handleBoardAnimationStateChange(false);
+    });
+    await act(async () => {
+      (
+        mounted.current as unknown as {
+          resolveChallenge: (outcome: 'truth_done' | 'dare_done' | 'skipped') => void;
+        }
+      ).resolveChallenge('truth_done');
+    });
+
+    expect(mounted.current.match?.phase).toBe('awaiting_roll');
+    expect(mounted.current.match?.currentPlayerIndex).toBe(0);
+    expect(mounted.current.lastEvents.some((e) => e.type === 'prompt_resolved')).toBe(true);
+    expect((await loadMatchSnapshot())?.phase).toBe('awaiting_roll');
+  });
+
+  it('auto-resolves synthetic CPU prompts without deadlocking', async () => {
+    const base = createMatch({
+      seed: 42,
+      variantId: 'truth-or-dare',
+      players: [
+        { id: 'p1', name: 'Alice', color: 'red', kind: 'human' },
+        { id: 'p2', name: 'CPU 2', color: 'yellow', kind: 'cpu' },
+      ],
+    });
+    const synthetic: MatchState = {
+      ...base,
+      phase: 'awaiting_prompt',
+      pendingPrompt: {
+        id: 'tod-cpu',
+        type: 'truth_or_dare',
+        actorPlayerId: 'p2',
+        targetPlayerId: 'p1',
+        payload: {
+          tile: 5,
+          attackerPawnId: 'red-0',
+          capturedPawnId: 'yellow-0',
+          truthId: 't1',
+          truthText: 'Test truth',
+          dareId: 'd1',
+          dareText: 'Test dare',
+        },
+      },
+      pendingTurn: {
+        nextPlayerIndex: 0,
+        nextPhase: 'awaiting_roll',
+        consecutiveSixes: 0,
+        bonusRollReason: 'capture',
+      },
+    };
+    await saveMatchSnapshot(synthetic);
+
+    const mounted = await mountController();
+    await act(async () => {
+      jest.advanceTimersByTime(600);
+    });
+    expect(mounted.current.match?.phase).toBe('awaiting_roll');
+    expect(mounted.current.match?.pendingPrompt).toBeNull();
+  });
 });

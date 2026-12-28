@@ -108,6 +108,12 @@ export function createMatchFeedback(options: MatchFeedbackOptions = {}): MatchFe
           playSound('skip');
           triggerHaptic(() => Haptics.selectionAsync());
           break;
+        case 'prompt_opened':
+          triggerHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
+          break;
+        case 'prompt_resolved':
+          triggerHaptic(() => Haptics.selectionAsync());
+          break;
         default:
           break;
       }
