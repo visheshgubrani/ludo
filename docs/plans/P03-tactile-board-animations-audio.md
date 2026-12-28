@@ -82,3 +82,8 @@ By: fresh subagent
 - `src/feedback/sound-haptics.ts` `playEvents` — `capture` cue plays immediately on tap instead of pawn arrival — delay to impact → backlog
 - `src/screens/home/index.tsx` `handleReset` — in-flight `saveMatchSnapshot` isn't sequenced ahead of `clearMatchSnapshot` — guard with reset counter → backlog
 - `src/components/board/PawnToken.tsx` — 419 lines; consider splitting animation builders if touched again for new effects → backlog
+
+### Outcome · 2026-12-28
+Delivered: elevated 15×15 static SVG board, glossy Reanimated pawns with spring hops/deploy/stacking/capture bursts, tumbling tactile die, pooled `expo-audio` SFX + `expo-haptics` with live mute, reduced-motion fallback, and playable 2P local `HomeScreen` with immediate snapshot persistence.
+Specs: board R1–R9 added.
+Manual: 1 to check (mid-range Android 60 fps + audio/haptics + Reset/force-close resume).

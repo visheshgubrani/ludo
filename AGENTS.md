@@ -24,6 +24,7 @@ One owner per concern. Extend it; never add a second.
 ## Gotchas
 - `pnpm 12` ignores `.npmrc` `node-linker`; use default isolated `pnpm` and `pnpm exec` (not `npx`) in scripts.
 - Keep ESLint pinned to v9 for `eslint-config-expo` peer compatibility.
+- Reanimated completion callbacks passed via factories or ternaries skip autoworkletization; mark them `'worklet';` (Jest mocks run synchronously on JS and hide this).
 
 ## Rules
 - `src/engine/` never imports React, React Native, Expo, Node.js built-ins, or UI/state/storage/theme modules (enforced by ESLint).

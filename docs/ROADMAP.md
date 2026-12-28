@@ -18,7 +18,7 @@ Exit result: pending
 | --- | --- | --- | --- |
 | P01 | Project scaffold and walking skeleton | done | [plan](plans/P01-project-scaffold.md) |
 | P02 | Classic Ludo engine and variant hook seam | done | [plan](plans/P02-classic-ludo-engine.md) |
-| P03 | Tactile tabletop board, animations, dice and audio | approved | [plan](plans/P03-tactile-board-animations-audio.md) |
+| P03 | Tactile tabletop board, animations, dice and audio | done | [plan](plans/P03-tactile-board-animations-audio.md) |
 
 ### Milestone 2: Online Rooms (Play Anywhere)
 Exit: Two devices on separate networks create and join a 6-character room with nicknames, play turns with authoritative server dice rolls, and recover cleanly from a disconnect.
@@ -31,6 +31,7 @@ Exit result: pending
 ## To check
 - [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
 - [ ] P02: launch the app on an Android emulator or device after upgrading from a saved skeleton snapshot → recovers cleanly to a fresh match and rolls without crashing
+- [ ] P03: play a 2P match on mid-range Android (roll, deploy, 6-step hop, stack, capture, mute, Reset + repeat turn 1, force-close mid-hop) → 60 fps motion, crisp audio/haptics, no lockup, accurate resume
 
 ## Next
 - **Local lobby, CPU bots and auto-resume UI (M1):** 2–4 player setup (Human/CPU mix), CPU move heuristic, turn HUD, podium celebration, settings, and automatic local match save/resume. Risk: backgrounding mid-animation causing state/UI mismatch.
@@ -48,8 +49,6 @@ Exit result: pending
 ### Cleanup
 - Remove unused Expo starter images in `assets/images/` (`tabIcons/*`, `tutorial-web.png`, `react-logo*.png`, `expo-badge*.png`, `expo-logo.png`, `logo-glow.png`) (P01 review, 2026-12-28)
 - Extract shared `withNextRoll`/`rollExact` helpers across `src/engine/*.test.ts` (P02 review, 2026-12-28)
-- Fix overlapping `act()` console error in `src/screens/home/index.test.tsx` double-tap test (P02 review, 2026-12-28)
-- Smoke `HomeScreen` Roll no-ops on restored `awaiting_move`/`awaiting_prompt` snapshots (low, P02 review, 2026-12-28)
 - Randomize local match seed on new match/Reset/rematch in `HomeScreen` instead of hardcoded `INITIAL_SEED` (low, P03 review, 2026-12-28)
 - Delay `capture` sound/haptic cue until pawn arrival rather than tap time (low, P03 review, 2026-12-28)
 - Sequence or ignore in-flight `saveMatchSnapshot` calls that resolve after `handleReset` clears storage (low, P03 review, 2026-12-28)
