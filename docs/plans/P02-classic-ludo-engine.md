@@ -50,6 +50,8 @@ Callers: `src/storage/match-storage.ts` and `src/screens/home/index.tsx` move to
   Done when: C8 (prompt errors) and C9 hold with tests for `classicVariant` and a fake capture-prompt variant verifying pause, action rejection while paused, and exact turn resume.
 - [x] P02-T05 Validate full snapshots and switch callers from skeleton
   Done when: C10 and engine R1 hold, earlier skeleton snapshots fall back to `null`, `src/engine/match.ts` is deleted, storage and `HomeScreen` tests pass, and `pnpm check:full` passes.
+- [ ] P02-T06 Fix review findings
+  Done when: `isMatchState` accepts valid winning-move `awaiting_prompt` snapshots and rejects `rankings`/pawn-completion, zero-move `awaiting_move`, and `pendingTurn` inconsistencies, with tests for each.
 
 ## Acceptance
 Auto:
@@ -65,3 +67,11 @@ Manual:
 Full check (`pnpm check:full`) → pass (lint, typecheck, 97 tests, Android Hermes export).
 Auto acceptance → pass.
 Phase diff: `src/engine/game.ts` is 537 lines of one cohesive responsibility (core Classic Ludo rules split into focused step helpers); `HomeScreen` grew 131→145 lines only to call `rollDice` and auto-pick the first legal move on the smoke screen.
+
+### Review · 2026-12-28
+By: fresh subagent
+- `src/engine/validate.ts` `validateRankings` — rejects valid `awaiting_prompt` states when a variant pauses on the winning move (`pendingTurn.nextPhase === 'finished'` with full `rankings`), dropping the match on reload — allow full `rankings` for pending-finish prompts → P02-T06
+- `src/engine/validate.ts` `isMatchState` — accepts snapshots where `rankings` disagrees with finished pawns, `awaiting_move` has zero legal moves, or `pendingTurn` resumes a ranked player or pairs `bonusRollReason` with `finished` — cross-check those invariants → P02-T06
+- `src/engine/game.test.ts` — `withNextRoll` and `rollExact` are copied in three engine test files — extract a shared helper module → backlog
+- `src/screens/home/index.test.tsx` `Roll is tapped twice` — concurrent `fireEvent.press` logs React 19 overlapping `act()` errors (from P01) — rework test press sequencing → backlog
+- `src/screens/home/index.tsx` `HomeScreen` — restored `awaiting_move` or `awaiting_prompt` snapshot makes Roll silently no-op until Reset — low priority; replaced by M1 board UI → backlog

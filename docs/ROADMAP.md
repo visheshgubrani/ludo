@@ -46,3 +46,6 @@ Exit result: pending
 
 ### Cleanup
 - Remove unused Expo starter images in `assets/images/` (`tabIcons/*`, `tutorial-web.png`, `react-logo*.png`, `expo-badge*.png`, `expo-logo.png`, `logo-glow.png`) (P01 review, 2026-12-28)
+- Extract shared `withNextRoll`/`rollExact` helpers across `src/engine/*.test.ts` (P02 review, 2026-12-28)
+- Fix overlapping `act()` console error in `src/screens/home/index.test.tsx` double-tap test (P02 review, 2026-12-28)
+- Smoke `HomeScreen` Roll no-ops on restored `awaiting_move`/`awaiting_prompt` snapshots (low, P02 review, 2026-12-28)
