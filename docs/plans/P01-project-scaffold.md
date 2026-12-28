@@ -30,7 +30,7 @@ Owners: pure engine → `src/engine/match.ts` (new); snapshot storage → `src/s
 ## Tasks
 - [x] P01-T01 Scaffold Expo Router TypeScript project under `src/` with `pnpm`
   Done when: C1 holds; Expo Router uses `src/app/`, unused starter demo routes/components are removed, and `pnpm install` succeeds.
-- [ ] P01-T02 Configure Fast check, engine import boundary, and Full check
+- [x] P01-T02 Configure Fast check, engine import boundary, and Full check
   Done when: C2 lint boundary and C5 scripts work; ESLint rejects a forbidden import in `src/engine/` and `pnpm check` passes.
 - [ ] P01-T03 Add pure engine skeleton and safe match storage with tests
   Done when: C2 and C4 hold via red-then-green unit tests covering seeded `rollDice` (1..6), save/load round-trip, empty storage, and corrupted JSON fallback.
