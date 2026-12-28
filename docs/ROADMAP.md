@@ -19,6 +19,7 @@ Exit result: pending
 | P01 | Project scaffold and walking skeleton | done | [plan](plans/P01-project-scaffold.md) |
 | P02 | Classic Ludo engine and variant hook seam | done | [plan](plans/P02-classic-ludo-engine.md) |
 | P03 | Tactile tabletop board, animations, dice and audio | done | [plan](plans/P03-tactile-board-animations-audio.md) |
+| P04 | Local lobby, CPU bots and auto-resume UI | planned | [plan](plans/P04-local-lobby-cpu-auto-resume.md) |
 
 ### Milestone 2: Online Rooms (Play Anywhere)
 Exit: Two devices on separate networks create and join a 6-character room with nicknames, play turns with authoritative server dice rolls, and recover cleanly from a disconnect.
@@ -34,7 +35,6 @@ Exit result: pending
 - [ ] P03: play a 2P match on mid-range Android (roll, deploy, 6-step hop, stack, capture, mute, Reset + repeat turn 1, force-close mid-hop) → 60 fps motion, crisp audio/haptics, no lockup, accurate resume
 
 ## Next
-- **Local lobby, CPU bots and auto-resume UI (M1):** 2–4 player setup (Human/CPU mix), CPU move heuristic, turn HUD, podium celebration, settings, and automatic local match save/resume. Risk: backgrounding mid-animation causing state/UI mismatch.
 - **Online room server on Cloudflare Durable Objects (M2):** TypeScript Worker + Durable Object per room code, WebSocket protocol, authoritative engine execution, and disconnect grace window. Risk: sharing `src/engine/` cleanly between Expo Metro and Wrangler.
 - **Online room lobby, sync and reconnect UI (M2):** Create/Join room by 6-char code + nickname, ready states, synced remote dice/move animations, and reconnect recovery banner. Risk: desynced animation queues after rapid reconnects.
 - **Truth-or-Dare capture variant and prompt UI (M3):** Pluggable capture-challenge `VariantRules`, built-in Truth/Dare deck, prompt modal/sheet, and synced room resolution. Risk: prompt abandonment or timeout in online rooms.
