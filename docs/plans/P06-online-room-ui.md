@@ -83,3 +83,8 @@ By: fresh subagent
 - `src/state/room-socket.ts` `scheduleHeartbeat` — clear any existing `pongTimer` before assigning a new one → P06-T08
 - `src/state/online-room-controller.ts` `useOnlineRoomController` (507 lines) — consider splitting the event/animation queue helper before M3 adds prompt handling → backlog
 Accepted: `room-session-storage.ts` keeping its own `enqueueWrite` queue so room and match writes stay independent; flat switches and declarative views.
+
+### Outcome · 2026-12-28
+Delivered: client wire validators, room session storage, HTTP/WS transport with heartbeat and backoff, online room controller with bounded FIFO animation queue, Local/Online Lobby switch, Rejoin Room card, unified `/room/[code]` screen, `TurnHud` presence badges, and reconnect/terminal banners.
+Specs: rooms R1 changed, R11 added; storage R3 added; match R2 R6 changed, R7 R8 R9 added.
+Manual: 1 to check

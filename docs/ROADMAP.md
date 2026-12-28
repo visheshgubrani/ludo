@@ -28,7 +28,7 @@ Exit result: pending
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
 | P05 | Online room server on Cloudflare Durable Objects | done | [plan](plans/P05-online-room-server.md) |
-| P06 | Online room lobby, sync and reconnect UI | approved | [plan](plans/P06-online-room-ui.md) |
+| P06 | Online room lobby, sync and reconnect UI | done | [plan](plans/P06-online-room-ui.md) |
 
 ### Milestone 3: Interchangeable Game Variants (Truth or Dare)
 Exit: Select Truth-or-Dare in local and online setup, trigger and resolve a capture challenge prompt on capture, and continue without regressing Classic Ludo tests.
@@ -40,6 +40,7 @@ Exit result: pending
 - [ ] P03: play a 2P match on mid-range Android (roll, deploy, 6-step hop, stack, capture, mute, Reset + repeat turn 1, force-close mid-hop) → 60 fps motion, crisp audio/haptics, no lockup, accurate resume
 - [ ] P04: complete a 2P Human vs CPU match and a 4P Pass-and-Play match on Android, background mid-hop, force-close mid-game, reopen, and verify settings persist → 60 fps motion, responsive CPU turns, accurate auto-resume, and podium celebration
 - [ ] P05: run `pnpm --filter ludo-server dev` with two WS clients and test <60 s and >60 s disconnects → rolls sync, <60 s restores seat, >60 s triggers CPU takeover
+- [ ] P06: run `pnpm --filter ludo-server dev` with two devices at `EXPO_PUBLIC_ROOM_SERVER_URL`, create/join a 6-char room, play turns, test <60 s and >60 s drops, and finish → rolls/hops sync, <60 s restores seat, >60 s triggers Bot takeover and reclaim
 
 ## Next
 - **Truth-or-Dare capture variant and prompt UI (M3):** Pluggable capture-challenge `VariantRules`, built-in Truth/Dare deck, prompt modal/sheet, and synced room resolution. Risk: prompt abandonment or timeout in online rooms.
@@ -61,3 +62,4 @@ Exit result: pending
 - S3 Add explicit 3-player HUD test case in `src/components/match/TurnHud.test.tsx` (P04 review, 2026-12-28)
 - Split `server/src/room-do.ts` (624 lines) lobby vs match message handlers before adding M3 prompts (P05 review, 2026-12-28)
 - S3 Strip C1 control and bidi override chars in `src/protocol/validate.ts` `sanitizeNickname` (P05 review, 2026-12-28)
+- Split `useOnlineRoomController` (507 lines) event/animation queue helper before M3 adds prompt handling (P06 review, 2026-12-28)
