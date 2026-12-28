@@ -54,6 +54,8 @@ Routes (`src/app/_layout.tsx`, `src/app/index.tsx`, `src/app/match.tsx` (new), `
   Done when: C5–C7, C9, and C10 (P03 snapshot compatibility) hold with screen tests covering restored `awaiting_roll`/`awaiting_move`/`awaiting_prompt`/`finished`, CPU turn lockouts, HUD, and podium rematch/lobby flows.
 - [x] P04-T07 Build Local Lobby with auto-resume and remove HomeScreen
   Done when: C3, C4, C8, and C10 hold; `src/screens/home/` is deleted, Lobby handles 2–4P setup, blank-name fallback, ≥1 Human guard, Resume/Discard card, cold-launch auto-resume, and `pnpm check:full` + `check_docs.py` pass.
+- [ ] P04-T08 Fix review findings
+  Done when: `TactileDie` settles on `!rolling`, `MatchScreen` navigates once after `clearMatchSnapshot`, `SettingsProvider` ignores stale hydration after user edits, and `chooseCpuMove` excludes home-column-bound phantom threats; red→green tests pass.
 
 ## Acceptance
 Auto:
@@ -68,3 +70,13 @@ Manual:
 ### Ready for review · 2026-12-28
 Full check → pass (17 suites, 167 passed, Android Hermes export 4.4MB). Auto acceptance → pass. Zero references to `src/screens/home/` remain.
 Phase diff: `src/screens/lobby/index.tsx` (646 lines) is one screen plus its `StyleSheet`; `src/state/match-controller.ts` (431 lines) is one responsibility (local match lifecycle, CPU loop, and AppState lock recovery); `MatchScreen`/`PodiumModal`/`SettingsScreen` are mostly declarative JSX; `P04-T07` diff count includes deleting `src/screens/home/`.
+
+### Review · 2026-12-28
+By: fresh subagent
+- `src/components/dice/TactileDie.tsx` `useEffect` — `!rolling` cancels mid-tumble without resetting transform/opacity — reset to rest → P04-T08
+- `src/screens/match/index.tsx` `handlePodiumLobby` — `setMatch(null)` triggers effect before `clearMatchSnapshot` finishes, calling `router.replace('/')` twice — guard redirect → P04-T08
+- `src/state/settings-context.tsx` `SettingsProvider` — hydration overwrites earlier `updateSettings` patch — skip stale load → P04-T08
+- `src/engine/cpu.ts` `countThreateningOpponents` — counts home-column-bound opponents as threats — cap by `OUTER_TRACK_MAX_PROGRESS` → P04-T08
+- `src/screens/lobby/index.tsx` `handleDiscardSaved` — S3 hides Resume card on failed delete → backlog
+- `src/screens/lobby/index.tsx` `LobbyScreen` — S3 `tablist` wraps `button`/`aria-checked` → backlog
+- `src/components/match/TurnHud.test.tsx` — S3 missing 3P HUD test → backlog

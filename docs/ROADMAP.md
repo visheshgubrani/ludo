@@ -53,3 +53,6 @@ Exit result: pending
 - Delay `capture` sound/haptic cue until pawn arrival rather than tap time (low, P03 review, 2026-12-28)
 - Sequence or ignore in-flight `saveMatchSnapshot` calls that resolve after `handleReset` clears storage (low, P03 review, 2026-12-28)
 - Split `PawnToken.tsx` (419 lines) animation sequence builders before adding new pawn effects (P03 review, 2026-12-28)
+- S3 Surface error or keep Resume card when `clearMatchSnapshot` fails in `LobbyScreen.handleDiscardSaved` (P04 review, 2026-12-28)
+- S3 Align player-count toggle ARIA roles (`tablist` vs `radiogroup`/`radio`) in `LobbyScreen` (P04 review, 2026-12-28)
+- S3 Add explicit 3-player HUD test case in `src/components/match/TurnHud.test.tsx` (P04 review, 2026-12-28)
