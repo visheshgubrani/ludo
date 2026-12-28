@@ -48,7 +48,7 @@ Routes (`src/app/_layout.tsx`, `src/app/index.tsx`, `src/app/match.tsx` (new), `
   Done when: C5, C6, and engine R3/R9/R10 hold with fake-timer tests for Human vs CPU turns, bonus rolls, input lockouts, background mid-animation recovery, blur pause, and unmount cleanup.
 - [x] P04-T04 Build 2–4 player TurnHud and PodiumModal components
   Done when: C7 holds with component tests for 2P/3P/4P HUD states, finished ranks, podium actions, and reduced motion.
-- [ ] P04-T05 Build Settings modal screen and route
+- [x] P04-T05 Build Settings modal screen and route
   Done when: C9 holds with screen tests verifying sound, haptics, and CPU speed toggles persist and dismiss cleanly.
 - [ ] P04-T06 Build Match screen and `/match` route
   Done when: C5–C7, C9, and C10 (P03 snapshot compatibility) hold with screen tests covering restored `awaiting_roll`/`awaiting_move`/`awaiting_prompt`/`finished`, CPU turn lockouts, HUD, and podium rematch/lobby flows.

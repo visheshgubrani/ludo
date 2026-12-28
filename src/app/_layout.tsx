@@ -15,7 +15,9 @@ export default function RootLayout() {
             headerShown: false,
             contentStyle: { backgroundColor: colors.tabletop },
           }}
-        />
+        >
+          <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+        </Stack>
       </SettingsProvider>
     </GestureHandlerRootView>
   );
