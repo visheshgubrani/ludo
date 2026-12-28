@@ -1,8 +1,6 @@
 import {
   isMatchState,
   type GameEvent,
-  type JsonObject,
-  type JsonValue,
   type PendingPrompt,
   type PlayerColor,
 } from '../engine';
@@ -17,7 +15,14 @@ import type {
   ServerMessage,
   WsErrorCode,
 } from './types';
-import { isValidRoomCode, utf8ByteLength } from './validate';
+import {
+  hasOnlyKeys,
+  isJsonObject,
+  isNonEmptyString,
+  isPlainObject,
+  isValidRoomCode,
+  utf8ByteLength,
+} from './validate';
 
 export const MAX_SERVER_MESSAGE_BYTES = 65536;
 
@@ -54,34 +59,8 @@ const ROOM_STATUSES = new Set<string>(['lobby', 'playing', 'finished']);
 const BONUS_ROLL_REASONS = new Set<string>(['rolled_six', 'capture', 'pawn_finished']);
 const ROOM_CLOSED_REASONS = new Set<string>(['empty', 'expired', 'all_disconnected']);
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function hasOnlyKeys(obj: Record<string, unknown>, allowed: readonly string[]): boolean {
-  const allowedSet = new Set(allowed);
-  return Object.keys(obj).every((key) => allowedSet.has(key));
-}
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
 function isNonNegativeInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
-}
-
-function isJsonValue(value: unknown, depth = 0): value is JsonValue {
-  if (depth > 8) return false;
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return true;
-  if (typeof value === 'number') return Number.isFinite(value);
-  if (Array.isArray(value)) return value.every((entry) => isJsonValue(entry, depth + 1));
-  if (isPlainObject(value)) return Object.values(value).every((entry) => isJsonValue(entry, depth + 1));
-  return false;
-}
-
-function isJsonObject(value: unknown): value is JsonObject {
-  return isPlainObject(value) && isJsonValue(value);
 }
 
 function isPendingPrompt(value: unknown): value is PendingPrompt {
@@ -180,7 +159,7 @@ function isGameEvent(value: unknown): value is GameEvent {
       return (
         hasOnlyKeys(value, ['type', 'rankings']) &&
         Array.isArray(value.rankings) &&
-        value.rankings.every(isNonEmptyString)
+        value.rankings.every((entry) => isNonEmptyString(entry))
       );
     default:
       return false;

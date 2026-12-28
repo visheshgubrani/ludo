@@ -214,6 +214,12 @@ describe('LobbyScreen', () => {
     await user.press(screen.getByRole('button', { name: 'Join Room' }));
     expect(await screen.findByText('This room is already full.')).toBeOnTheScreen();
 
+    // Pasted room code with separator is accepted without truncating to 6 raw chars.
+    const codeInput = screen.getByLabelText('Room code');
+    expect(codeInput.props.maxLength).toBeGreaterThan(6);
+    await fireEvent.changeText(codeInput, 'ab-cd 23');
+    expect(codeInput.props.value).toBe('ABCD23');
+
     // Create Room saves session and routes without sessionToken in params.
     await user.press(screen.getByRole('button', { name: 'Online 3 players' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Create Room' }));

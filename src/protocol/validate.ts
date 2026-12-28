@@ -17,20 +17,23 @@ import {
 const ROOM_CODE_CHAR_SET = new Set(ROOM_CODE_ALPHABET);
 const CONTROL_CHAR_REGEX = /[\u0000-\u001F\u007F]/g;
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function hasOnlyKeys(obj: Record<string, unknown>, allowed: readonly string[]): boolean {
+export function hasOnlyKeys(obj: Record<string, unknown>, allowed: readonly string[]): boolean {
   const allowedSet = new Set(allowed);
   return Object.keys(obj).every((key) => allowedSet.has(key));
 }
 
-function isNonEmptyString(value: unknown, maxLength: number): value is string {
-  return typeof value === 'string' && value.length > 0 && value.length <= maxLength && value.trim().length > 0;
+export function isNonEmptyString(value: unknown, maxLength?: number): value is string {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return false;
+  }
+  return maxLength === undefined ? true : value.length <= maxLength;
 }
 
-function isJsonValue(value: unknown, depth = 0): value is JsonValue {
+export function isJsonValue(value: unknown, depth = 0): value is JsonValue {
   if (depth > 8) {
     return false;
   }
@@ -49,7 +52,7 @@ function isJsonValue(value: unknown, depth = 0): value is JsonValue {
   return false;
 }
 
-function isJsonObject(value: unknown): value is JsonObject {
+export function isJsonObject(value: unknown): value is JsonObject {
   return isPlainObject(value) && isJsonValue(value);
 }
 

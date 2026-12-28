@@ -177,10 +177,10 @@ export function OnlineSetupCard({ onEnterRoom }: OnlineSetupCardProps) {
         <TextInput
           style={[styles.input, styles.codeInput]}
           value={roomCode}
-          onChangeText={(text) => setRoomCode(normalizeRoomCode(text))}
+          onChangeText={(text) => setRoomCode(normalizeRoomCode(text).slice(0, ROOM_CODE_LENGTH))}
           placeholder="ABCD23"
           placeholderTextColor={colors.inkMuted}
-          maxLength={ROOM_CODE_LENGTH}
+          maxLength={12}
           autoCapitalize="characters"
           autoCorrect={false}
           accessibilityLabel="Room code"

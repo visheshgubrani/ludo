@@ -304,6 +304,9 @@ export class RoomSocketClient {
         this.handleTransientDrop(gen);
         return;
       }
+      if (this.pongTimer !== null) {
+        clearTimeout(this.pongTimer);
+      }
       this.pongTimer = setTimeout(() => {
         this.pongTimer = null;
         if (this.stopped || gen !== this.generation) {

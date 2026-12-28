@@ -59,7 +59,7 @@ rooms R1–R10, match R2 R5 R6, board R6–R9, and storage R1 keep holding.
   Done when: C3, C4, C9 (HUD/podium), and C10 hold with tests for Local/Online switch, validation, double-submit guard, Rejoin card, cold-launch priority, badges, and podium exit.
 - [x] P06-T07 Build unified Room screen and `/room/[code]` route
   Done when: C6–C10 hold with tests for waiting room, synced play, reconnect/terminal banners, Settings without WS drop, podium exit, plus `pnpm check:full` and `check_docs.py` green.
-- [ ] P06-T08 Fix review findings
+- [x] P06-T08 Fix review findings
   Done when: `server-validate.ts` reuses `validate.ts` object/JSON/string helpers, `OnlineSetupCard` accepts pasted room codes with spaces/hyphens before slicing to 6 chars, and `room-socket.ts` clears any prior `pongTimer` before scheduling a new one; tests pass.
 
 ## Acceptance
