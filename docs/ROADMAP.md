@@ -58,3 +58,5 @@ Exit result: pending
 - S3 Surface error or keep Resume card when `clearMatchSnapshot` fails in `LobbyScreen.handleDiscardSaved` (P04 review, 2026-12-28)
 - S3 Align player-count toggle ARIA roles (`tablist` vs `radiogroup`/`radio`) in `LobbyScreen` (P04 review, 2026-12-28)
 - S3 Add explicit 3-player HUD test case in `src/components/match/TurnHud.test.tsx` (P04 review, 2026-12-28)
+- Split `server/src/room-do.ts` (624 lines) lobby vs match message handlers before adding M3 prompts (P05 review, 2026-12-28)
+- S3 Strip C1 control and bidi override chars in `src/protocol/validate.ts` `sanitizeNickname` (P05 review, 2026-12-28)

@@ -56,6 +56,8 @@ engine R1–R4, R10, and R11 keep holding.
   Done when: C9–C10 hold with `runDurableObjectAlarm` tests for <60 s reconnect, >60 s lobby removal/host promotion, CPU takeover/reclaim, and idle cleanup.
 - [x] P05-T07 Wire workspace checks and add end-to-end room tests
   Done when: C11 holds with E2E match + reconnect tests (< 15 ms local sync), `pnpm check` (<60 s), and `pnpm check:full` passing.
+- [ ] P05-T08 Fix review findings
+  Done when: finished-room disconnects cannot trigger a hot alarm loop, authenticated sockets reject duplicate `auth`, duplicate disconnect events are suppressed, oversized binary WS frames skip decoding, and `room_snapshot` scrubs RNG state in tests.
 
 ## Acceptance
 Auto:
@@ -71,5 +73,15 @@ Manual:
 `server/` workspace with `wrangler@4.177.0`, `vitest@5.1.2`, and `@cloudflare/vitest-plugin@1.13.2` imports `../../src/engine` directly: `workerd` Vitest smoke test passed (593 ms), `wrangler deploy --dry-run` bundled 3.95 KiB (1.48 KiB gzip), and root `pnpm check:full` exported Android Hermes bundle (4.4 MB, 18 Jest suites / 170 tests). Proceed with `server/` workspace layout.
 
 ### Ready for review · 2026-12-28
-Full check (`pnpm check:full`) → pass in 19.9 s (lint, typecheck, 19 Jest suites / 208 tests, `ludo-server` typecheck, 6 `workerd` Vitest suites / 23 tests, `wrangler deploy --dry-run` 65.65 KiB / gzip 14.04 KiB, Android Hermes export 4.4 MB). Docs check → 0 errors, 0 warnings.
-Phase diff: approval recorded on `P05-T01` per user instruction to build P05 in parallel; `handleAuthenticatedMessage`/`parseClientMessage`/`processAlarmTick`/`handleAuth` are flat message/phase handlers; `room-do.ts` (624) and `room-logic.ts` (410) each own one concern; `P05-T03` bundles `crypto`/`room-logic`/`room-storage`; `isPlainObject` avoids modifying `src/engine/` during parallel P04 work; `console.log(JSON.stringify(...))` is intentional structured Workers observability logging.
+`pnpm check:full` passed in 19.9 s (19 Jest suites, 6 `workerd` suites, Worker dry-run 65.65 KiB, Android Hermes 4.4 MB).
+Phase diff: approval recorded on `P05-T01` for parallel build; long handlers are flat message/phase switches; `room-do.ts`/`room-logic.ts` own one concern; `P05-T03` bundles crypto/logic/storage; `isPlainObject` avoided touching `src/engine/` during P04; `console.log(JSON.stringify(...))` is structured Workers observability logging.
+
+### Review · 2026-12-28
+By: fresh subagent
+- `server/src/room-alarms.ts` `processAlarmTick` & `server/src/room-do.ts` `handleSocketDisconnect` — finished-room disconnect leaves past `graceDeadlineMs`, re-arming `alarm()` in a hot loop until TTL — ignore/clear grace on `finished` → P05-T08
+- `server/src/room-do.ts` `webSocketMessage` — `auth` on an authenticated socket switches seat identity without disconnecting the prior seat — reject re-auth → P05-T08
+- `server/src/room-do.ts` `handleSocketDisconnect` — `webSocketError` followed by `webSocketClose` emits duplicate disconnects and extends grace — mark socket handled → P05-T08
+- `server/src/room-do.ts` `webSocketMessage` — oversized binary frames decode before the 8 KB check — reject by `byteLength` first → P05-T08
+- `docs/plans/P05-online-room-server.md` `Ready for review` — 93 words triggered doc warning — trimmed under 80 → fixed
+- `server/src/room-do.ts` — 624 lines; split lobby vs match handlers before adding M3 prompts → backlog
+- `src/protocol/validate.ts` `sanitizeNickname` — S3 C1 control/bidi chars aren't stripped → backlog
