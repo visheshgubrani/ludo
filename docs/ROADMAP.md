@@ -17,7 +17,7 @@ Exit result: pending
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
 | P01 | Project scaffold and walking skeleton | done | [plan](plans/P01-project-scaffold.md) |
-| P02 | Classic Ludo engine and variant hook seam | planned | [plan](plans/P02-classic-ludo-engine.md) |
+| P02 | Classic Ludo engine and variant hook seam | approved | [plan](plans/P02-classic-ludo-engine.md) |
 
 ### Milestone 2: Online Rooms (Play Anywhere)
 Exit: Two devices on separate networks create and join a 6-character room with nicknames, play turns with authoritative server dice rolls, and recover cleanly from a disconnect.

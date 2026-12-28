@@ -2,7 +2,7 @@
 
 Format: 6
 Kind: feature
-Approved: pending
+Approved: 2026-12-28 all
 Depends on: P01
 Read: engine R1 R2 R3, D002, D004, D005, I01
 
@@ -40,7 +40,7 @@ Callers: `src/storage/match-storage.ts` and `src/screens/home/index.tsx` move to
 | Pause state | `pendingPrompt` + resume in `MatchState` | UI/server memory | Survives force-close (D004) and disconnects (D005) |
 
 ## Tasks
-- [ ] P02-T01 Define engine types, board geometry, and match initialization
+- [x] P02-T01 Define engine types, board geometry, and match initialization
   Done when: C1 and C2 hold with unit tests for 2–4 player setup, invalid config rejection, track wrapping, home-column bounds, and all 8 safe tiles.
 - [ ] P02-T02 Implement deterministic rolling, legal moves, and triple-6 forfeit
   Done when: C3, C4, and C8 (roll errors) hold with tests for seeded sequences, yard deploy on 6, no-move turn skip, triple-6 forfeit, and wrong-phase rejection.
