@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useIsFocused } from 'expo-router/react-navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -77,8 +77,10 @@ export function MatchScreen() {
     handleBoardAnimationStateChange,
   } = useMatchController({ isFocused });
 
+  const exitingRef = useRef(false);
+
   useEffect(() => {
-    if (hydrated && match === null) {
+    if (hydrated && match === null && !exitingRef.current) {
       router.replace('/');
     }
   }, [hydrated, match, router]);
@@ -106,6 +108,10 @@ export function MatchScreen() {
   );
 
   async function handlePodiumLobby() {
+    if (exitingRef.current) {
+      return;
+    }
+    exitingRef.current = true;
     await discardMatch();
     router.replace('/');
   }

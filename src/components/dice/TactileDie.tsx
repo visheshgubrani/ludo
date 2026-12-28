@@ -132,6 +132,14 @@ export function TactileDie({
   useEffect(() => {
     if (!rolling) {
       lastTriggerRef.current = null;
+      cancelAnimation(translateY);
+      cancelAnimation(rotation);
+      cancelAnimation(scale);
+      cancelAnimation(opacity);
+      translateY.set(0);
+      rotation.set(0);
+      scale.set(1);
+      opacity.set(1);
       return;
     }
     const triggerKey = `roll:${rollNonce}`;

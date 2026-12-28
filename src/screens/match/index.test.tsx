@@ -184,6 +184,7 @@ describe('MatchScreen', () => {
 
     await user.press(screen.getByRole('button', { name: 'Back to Lobby' }));
     expect(await loadMatchSnapshot()).toBeNull();
+    expect(mockReplace).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith('/');
   });
 

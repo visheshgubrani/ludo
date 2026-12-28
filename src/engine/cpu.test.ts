@@ -198,6 +198,22 @@ describe('chooseCpuMove', () => {
     expect(chooseCpuMove(state)).toBe('red-1');
   });
 
+  it('does not treat opponents entering their home column as outer-track threats', () => {
+    // yellow-0 is at progress 50 (outer tile 24) and will enter its home column on any roll,
+    // so it cannot capture red-1 at outer tile 27.
+    // roll 5: red-0 moves 35 -> 40 (lead progress); red-1 moves 27 -> 32 (distance 8 from tile 24).
+    const state = withPawns(
+      makeBaseMatch(),
+      {
+        'red-0': 35,
+        'red-1': 27,
+        'yellow-0': 50,
+      },
+      5
+    );
+    expect(chooseCpuMove(state)).toBe('red-0');
+  });
+
   it('breaks ties deterministically across repeated calls and pawn IDs', () => {
     // All four pawns in yard on a roll of 6 -> deterministic lexicographically smallest pawnId ('red-0')
     const state = withPawns(makeBaseMatch(), {}, 6);

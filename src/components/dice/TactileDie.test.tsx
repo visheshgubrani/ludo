@@ -99,4 +99,51 @@ describe('TactileDie', () => {
     expect(timingSpy).not.toHaveBeenCalledWith(-16, expect.anything());
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
+
+  it('cancels motion and resets transforms when rolling turns false mid-tumble', async () => {
+    const cancelSpy = jest.mocked(Reanimated.cancelAnimation);
+    const sharedValueSlots: { get: () => number; value: number }[] = [];
+    const origUseSharedValue = Reanimated.useSharedValue;
+    let renderCall = 0;
+    jest.spyOn(Reanimated, 'useSharedValue').mockImplementation((initial) => {
+      const sv = origUseSharedValue(initial) as unknown as {
+        get: () => number;
+        set: (next: unknown) => void;
+        value: number;
+      };
+      const slot = renderCall % 4;
+      renderCall += 1;
+      sharedValueSlots[slot] = sv;
+      return sv as unknown as ReturnType<typeof Reanimated.useSharedValue>;
+    });
+
+    // Simulate an animation interrupted mid-tumble before reaching its final keyframe.
+    jest.spyOn(Reanimated, 'withSequence').mockImplementation((first) => first);
+
+    const { rerender } = await render(
+      <TactileDie
+        value={5}
+        accentColor={colors.red}
+        rolling
+        rollNonce={3}
+        onRoll={jest.fn()}
+      />
+    );
+
+    expect(sharedValueSlots.map((sv) => sv.get())).not.toEqual([0, 0, 1, 1]);
+    cancelSpy.mockClear();
+
+    await rerender(
+      <TactileDie
+        value={5}
+        accentColor={colors.red}
+        rolling={false}
+        rollNonce={3}
+        onRoll={jest.fn()}
+      />
+    );
+
+    expect(cancelSpy).toHaveBeenCalled();
+    expect(sharedValueSlots.map((sv) => sv.get())).toEqual([0, 0, 1, 1]);
+  });
 });

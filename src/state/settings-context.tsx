@@ -21,12 +21,13 @@ export function SettingsProvider({ children }: { readonly children: React.ReactN
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_USER_SETTINGS);
   const [hydrated, setHydrated] = useState(false);
   const settingsRef = useRef<UserSettings>(DEFAULT_USER_SETTINGS);
+  const userUpdatedRef = useRef(false);
 
   useEffect(() => {
     let active = true;
     loadUserSettings()
       .then((loaded) => {
-        if (active) {
+        if (active && !userUpdatedRef.current) {
           settingsRef.current = loaded;
           setSettings(loaded);
         }
@@ -47,6 +48,7 @@ export function SettingsProvider({ children }: { readonly children: React.ReactN
       ...patch,
       version: 1,
     };
+    userUpdatedRef.current = true;
     settingsRef.current = next;
     setSettings(next);
     void saveUserSettings(next).catch(() => {});

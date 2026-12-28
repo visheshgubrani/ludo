@@ -54,7 +54,7 @@ Routes (`src/app/_layout.tsx`, `src/app/index.tsx`, `src/app/match.tsx` (new), `
   Done when: C5–C7, C9, and C10 (P03 snapshot compatibility) hold with screen tests covering restored `awaiting_roll`/`awaiting_move`/`awaiting_prompt`/`finished`, CPU turn lockouts, HUD, and podium rematch/lobby flows.
 - [x] P04-T07 Build Local Lobby with auto-resume and remove HomeScreen
   Done when: C3, C4, C8, and C10 hold; `src/screens/home/` is deleted, Lobby handles 2–4P setup, blank-name fallback, ≥1 Human guard, Resume/Discard card, cold-launch auto-resume, and `pnpm check:full` + `check_docs.py` pass.
-- [ ] P04-T08 Fix review findings
+- [x] P04-T08 Fix review findings
   Done when: `TactileDie` settles on `!rolling`, `MatchScreen` navigates once after `clearMatchSnapshot`, `SettingsProvider` ignores stale hydration after user edits, and `chooseCpuMove` excludes home-column-bound phantom threats; red→green tests pass.
 
 ## Acceptance

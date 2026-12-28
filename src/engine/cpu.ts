@@ -1,4 +1,4 @@
-import { TRACK_LENGTH, getOuterTile, isSafeTile } from './board';
+import { OUTER_TRACK_MAX_PROGRESS, TRACK_LENGTH, getOuterTile, isSafeTile } from './board';
 import { getLegalMoves } from './game';
 import type { LegalMove, MatchState, PlayerColor } from './types';
 
@@ -21,7 +21,7 @@ function countThreateningOpponents(
       continue;
     }
     const distance = (outerTile - opponentTile + TRACK_LENGTH) % TRACK_LENGTH;
-    if (distance >= 1 && distance <= 6) {
+    if (distance >= 1 && distance <= 6 && pawn.progress + distance <= OUTER_TRACK_MAX_PROGRESS) {
       threats += 1;
     }
   }
