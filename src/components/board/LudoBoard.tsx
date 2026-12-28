@@ -169,6 +169,7 @@ export function LudoBoard({
 
   useEffect(() => {
     if (!sequencePlan) {
+      completedSequenceRef.current = null;
       if (activeSequenceRef.current !== null) {
         activeSequenceRef.current = null;
         onAnimationStateChangeRef.current?.(false);

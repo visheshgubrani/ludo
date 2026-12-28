@@ -315,4 +315,137 @@ describe('LudoBoard', () => {
     expect(onAnimationStateChange).toHaveBeenCalledWith(false);
     timingSpy.mockRestore();
   });
+
+  it('clears completed sequence tracking after reset so an identical move unlocks cleanly', async () => {
+    const initial = createTwoPlayerMatch();
+    const movingPawn = initial.pawns.find((p) => p.color === 'red' && p.id.endsWith('-0'))!;
+    const movedState = {
+      ...initial,
+      turnCount: 1,
+      pawns: initial.pawns.map((p) => (p.id === movingPawn.id ? { ...p, progress: 0 } : p)),
+    };
+    const events: GameEvent[] = [
+      {
+        type: 'pawn_moved',
+        playerId: movingPawn.playerId,
+        pawnId: movingPawn.id,
+        fromProgress: YARD_PROGRESS,
+        toProgress: 0,
+      },
+    ];
+    const onAnimationStateChange = jest.fn();
+
+    const { rerender } = await render(
+      <LudoBoard
+        state={movedState}
+        boardSize={300}
+        lastEvents={events}
+        onSelectPawn={jest.fn()}
+        onAnimationStateChange={onAnimationStateChange}
+      />
+    );
+    expect(onAnimationStateChange).toHaveBeenCalledTimes(1);
+    expect(onAnimationStateChange).toHaveBeenLastCalledWith(false);
+
+    // Simulate Reset clearing lastEvents, then replaying the exact same seed/turn-1 move.
+    await rerender(
+      <LudoBoard
+        state={initial}
+        boardSize={300}
+        lastEvents={[]}
+        onSelectPawn={jest.fn()}
+        onAnimationStateChange={onAnimationStateChange}
+      />
+    );
+    await rerender(
+      <LudoBoard
+        state={movedState}
+        boardSize={300}
+        lastEvents={events}
+        onSelectPawn={jest.fn()}
+        onAnimationStateChange={onAnimationStateChange}
+      />
+    );
+
+    expect(onAnimationStateChange).toHaveBeenCalledTimes(2);
+    expect(onAnimationStateChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('scales hitSlop to keep at least a 44pt effective touch target on 4-pawn stacks', async () => {
+    const initial = createTwoPlayerMatch();
+    const pawns = initial.pawns.map((pawn) => {
+      if (pawn.color === 'red') {
+        return { ...pawn, progress: 8 };
+      }
+      return pawn;
+    });
+    const state = {
+      ...initial,
+      pawns,
+      phase: 'awaiting_move' as const,
+      lastRoll: 3,
+      turnCount: 1,
+    };
+
+    await render(<LudoBoard state={state} boardSize={300} onSelectPawn={jest.fn()} />);
+
+    const redPawn = pawns.find((p) => p.color === 'red' && p.id.endsWith('-0'))!;
+    const pressable = screen.getByTestId(`pawn-${redPawn.id}`);
+    const hitSlop = pressable.props.hitSlop as number;
+    const pawnSize = Math.max(20, Math.round((300 / 15) * 0.92));
+    const stackScale = 0.66;
+    expect((pawnSize + hitSlop * 2) * stackScale).toBeGreaterThanOrEqual(44);
+  });
+
+  it('releases the animation lock if boardSize changes while a move animation is in flight', async () => {
+    const springSpy = jest
+      .spyOn(Reanimated, 'withSpring')
+      .mockImplementation((value) => value);
+    const timingSpy = jest
+      .spyOn(Reanimated, 'withTiming')
+      .mockImplementation((value) => value);
+    const initial = createTwoPlayerMatch();
+    const movingPawn = initial.pawns.find((p) => p.color === 'red' && p.id.endsWith('-0'))!;
+    const movedState = {
+      ...initial,
+      turnCount: 2,
+      pawns: initial.pawns.map((p) => (p.id === movingPawn.id ? { ...p, progress: 5 } : p)),
+    };
+    const events: GameEvent[] = [
+      {
+        type: 'pawn_moved',
+        playerId: movingPawn.playerId,
+        pawnId: movingPawn.id,
+        fromProgress: 2,
+        toProgress: 5,
+      },
+    ];
+    const onAnimationStateChange = jest.fn();
+
+    const { rerender } = await render(
+      <LudoBoard
+        state={movedState}
+        boardSize={300}
+        lastEvents={events}
+        onSelectPawn={jest.fn()}
+        onAnimationStateChange={onAnimationStateChange}
+      />
+    );
+    expect(onAnimationStateChange).toHaveBeenCalledWith(true);
+    expect(onAnimationStateChange).not.toHaveBeenCalledWith(false);
+
+    await rerender(
+      <LudoBoard
+        state={movedState}
+        boardSize={340}
+        lastEvents={events}
+        onSelectPawn={jest.fn()}
+        onAnimationStateChange={onAnimationStateChange}
+      />
+    );
+
+    expect(onAnimationStateChange).toHaveBeenLastCalledWith(false);
+    springSpy.mockRestore();
+    timingSpy.mockRestore();
+  });
 });

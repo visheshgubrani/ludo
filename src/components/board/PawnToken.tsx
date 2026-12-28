@@ -119,11 +119,7 @@ export function PawnToken({
     const targetX = centerX - size / 2;
     const targetY = centerY - size / 2;
 
-    const finishCallback = (seqId?: string) => (finished?: boolean) => {
-      if (finished && seqId && onMoveComplete) {
-        scheduleOnRN(onMoveComplete, seqId);
-      }
-    };
+    const finalSeqId = moveAnimation?.seqId;
 
     if (
       moveAnimation &&
@@ -136,7 +132,12 @@ export function PawnToken({
       cancelAnimation(liftY);
       cancelAnimation(hopScale);
 
-      const finalSeqId = moveAnimation.seqId;
+      const notifyComplete = (finished?: boolean) => {
+        'worklet';
+        if (finished && finalSeqId && onMoveComplete) {
+          scheduleOnRN(onMoveComplete, finalSeqId);
+        }
+      };
 
       if (reducedMotion) {
         liftY.set(0);
@@ -153,7 +154,7 @@ export function PawnToken({
             withTiming(
               targetY,
               { duration: REDUCED_MOVE_DURATION_MS, easing: EASE_OUT },
-              finishCallback(finalSeqId)
+              notifyComplete
             )
           )
         );
@@ -172,11 +173,7 @@ export function PawnToken({
         ty.set(
           withDelay(
             moveAnimation.delayMs,
-            withTiming(
-              targetY,
-              { duration: RETURN_DURATION_MS, easing: EASE_OUT },
-              finishCallback(finalSeqId)
-            )
+            withTiming(targetY, { duration: RETURN_DURATION_MS, easing: EASE_OUT }, notifyComplete)
           )
         );
         liftY.set(
@@ -210,11 +207,7 @@ export function PawnToken({
         const liftHeight = Math.round(size * 0.58);
         tx.set(withSpring(targetX, { duration: DEPLOY_DURATION_MS, dampingRatio: 0.78 }));
         ty.set(
-          withSpring(
-            targetY,
-            { duration: DEPLOY_DURATION_MS, dampingRatio: 0.78 },
-            finishCallback(finalSeqId)
-          )
+          withSpring(targetY, { duration: DEPLOY_DURATION_MS, dampingRatio: 0.78 }, notifyComplete)
         );
         liftY.set(
           withSequence(
@@ -245,7 +238,7 @@ export function PawnToken({
         return withTiming(
           destY,
           { duration: STEP_DURATION_MS, easing: EASE_IN_OUT },
-          isLast ? finishCallback(finalSeqId) : undefined
+          isLast ? notifyComplete : undefined
         );
       });
       const liftSteps = moveAnimation.waypoints.flatMap(() => [
@@ -273,6 +266,10 @@ export function PawnToken({
 
     if (moveAnimation === null) {
       lastMoveKeyRef.current = null;
+    } else if (moveAnimation.key === lastMoveKeyRef.current && finalSeqId && onMoveComplete) {
+      // Repositioning mid-flight (e.g. viewport resize or reduced-motion toggle) cancels the
+      // active animation before its completion callback runs, so release the board lock here.
+      onMoveComplete(finalSeqId);
     }
 
     liftY.set(0);
@@ -350,7 +347,8 @@ export function PawnToken({
     transform: [{ scale: pulse.get() }],
   }));
 
-  const hitSlop = Math.max(0, Math.ceil((44 - size * stackScale) / 2));
+  // hitSlop lives inside the scaled Animated.View, so divide by stackScale to preserve ≥44pt on screen.
+  const hitSlop = Math.max(0, Math.ceil((44 / Math.max(stackScale, 0.1) - size) / 2));
 
   return (
     <Animated.View

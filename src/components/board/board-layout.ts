@@ -3,6 +3,8 @@ import {
   type PawnState,
   type PlayerColor,
   FINISH_PROGRESS,
+  SAFE_TILES,
+  START_TILES,
   YARD_PROGRESS,
   getHomeColumnIndex,
   getOuterTile,
@@ -176,7 +178,10 @@ export const FINISH_ZONE_COORDS: Readonly<Record<PlayerColor, BoardPoint>> = {
   blue: { x: 8.45 / BOARD_GRID_SIZE, y: 7.5 / BOARD_GRID_SIZE },
 };
 
-export const SAFE_STAR_TILES: readonly number[] = [8, 21, 34, 47];
+const START_TILE_SET = new Set<number>(Object.values(START_TILES));
+export const SAFE_STAR_TILES: readonly number[] = SAFE_TILES.filter(
+  (tile) => !START_TILE_SET.has(tile)
+);
 
 export const START_ARROW_ROTATION_DEG: Readonly<Record<PlayerColor, number>> = {
   red: -90,

@@ -54,7 +54,7 @@ Screen (`src/screens/home/index.tsx`): 2P Pass-and-Play (`red` vs `yellow`) wire
   Done when: C7 holds with `expo-audio` installed, WAVs in `assets/sounds/`, zero mic/background permissions in `app.json`, event tests, mute, and silent fallback.
 - [x] P03-T06 Wire playable tabletop board into HomeScreen
   Done when: C6, C9, and engine R1/R3/R5/R7/R10 hold; inline `DieFace` deleted, restored `awaiting_move` highlights legal pawns, double-taps ignored cleanly without `act()` warnings, and `pnpm check:full` passes.
-- [ ] P03-T07 Fix review findings
+- [x] P03-T07 Fix review findings
   Done when: `PawnToken` completion callback is a real worklet, `LudoBoard` clears `completedSequenceRef` when `sequencePlan` is null, stacked `hitSlop` preserves ≥44pt touch target, mid-move prop updates don't strand `isBoardAnimating`, and `SAFE_STAR_TILES` derives from engine `SAFE_TILES`/`START_TILES`.
 
 ## Acceptance
