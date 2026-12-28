@@ -34,6 +34,10 @@ Exit result: pending
 Exit: Select Truth-or-Dare in local and online setup, trigger and resolve a capture challenge prompt on capture, and continue without regressing Classic Ludo tests.
 Exit result: pending
 
+| ID | Phase | Status | Plan |
+| --- | --- | --- | --- |
+| P07 | Truth-or-Dare capture variant and prompt UI | planned | [plan](plans/P07-truth-or-dare-variant.md) |
+
 ## To check
 - [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
 - [ ] P02: launch the app on an Android emulator or device after upgrading from a saved skeleton snapshot → recovers cleanly to a fresh match and rolls without crashing
@@ -43,7 +47,7 @@ Exit result: pending
 - [ ] P06: run `pnpm --filter ludo-server dev` with two devices at `EXPO_PUBLIC_ROOM_SERVER_URL`, create/join a 6-char room, play turns, test <60 s and >60 s drops, and finish → rolls/hops sync, <60 s restores seat, >60 s triggers Bot takeover and reclaim
 
 ## Next
-- **Truth-or-Dare capture variant and prompt UI (M3):** Pluggable capture-challenge `VariantRules`, built-in Truth/Dare deck, prompt modal/sheet, and synced room resolution. Risk: prompt abandonment or timeout in online rooms.
+- None queued beyond P07; pick next from Backlog.
 
 ## Backlog
 
