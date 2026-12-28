@@ -6,9 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LudoBoard } from '@/components/board/LudoBoard';
 import { TactileDie } from '@/components/dice/TactileDie';
+import {
+  ChallengePromptModal,
+  formatPromptOutcomeStatus,
+} from '@/components/match/ChallengePromptModal';
 import { PodiumModal } from '@/components/match/PodiumModal';
 import { TurnHud } from '@/components/match/TurnHud';
-import type { GameEvent, MatchState, PlayerState } from '@/engine';
+import { type GameEvent, type MatchState, type PlayerState, getVariantMeta } from '@/engine';
 import { useMatchController } from '@/state/match-controller';
 import { colors, playerPalette, radii, shadows, spacing } from '@/theme/tokens';
 
@@ -25,6 +29,12 @@ function getStatusPrompt(
   }
   if (match.phase === 'awaiting_prompt') {
     return 'Paused for challenge';
+  }
+  const resolved = lastEvents.find((event) => event.type === 'prompt_resolved');
+  if (resolved) {
+    const actorName =
+      match.players.find((player) => player.id === resolved.actorPlayerId)?.name ?? 'Player';
+    return formatPromptOutcomeStatus(actorName, resolved.outcome);
   }
   if (isCpuTurn) {
     return match.phase === 'awaiting_move'
@@ -63,6 +73,7 @@ export function MatchScreen() {
     hydrated,
     lastEvents,
     isDieRolling,
+    isBoardAnimating,
     rollNonce,
     activePlayer,
     isCpuTurn,
@@ -70,6 +81,7 @@ export function MatchScreen() {
     boardDisabled,
     roll,
     selectPawn,
+    resolveChallenge,
     rematch,
     resetMatch,
     discardMatch,
@@ -129,9 +141,18 @@ export function MatchScreen() {
             <Text style={styles.headerButtonText}>Lobby</Text>
           </Pressable>
 
-          <Text role="heading" style={styles.title}>
-            Ludo
-          </Text>
+          <View style={styles.titleBlock}>
+            <Text role="heading" style={styles.title}>
+              Ludo
+            </Text>
+            {match.variantId !== 'classic' ? (
+              <View style={styles.variantPill} testID="match-variant-badge">
+                <Text style={styles.variantPillText}>
+                  {getVariantMeta(match.variantId)?.shortName ?? match.variantId}
+                </Text>
+              </View>
+            ) : null}
+          </View>
 
           <View style={styles.headerActions}>
             <Pressable
@@ -206,6 +227,19 @@ export function MatchScreen() {
           void handlePodiumLobby();
         }}
       />
+
+      <ChallengePromptModal
+        visible={
+          match.phase === 'awaiting_prompt' && match.pendingPrompt !== null && !isBoardAnimating
+        }
+        prompt={match.pendingPrompt}
+        players={match.players}
+        canAct={
+          match.players.find((player) => player.id === match.pendingPrompt?.actorPlayerId)?.kind !==
+          'cpu'
+        }
+        onResolve={resolveChallenge}
+      />
     </SafeAreaView>
   );
 }
@@ -245,11 +279,28 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.xs + 2,
   },
+  titleBlock: {
+    alignItems: 'center',
+    gap: 2,
+  },
   title: {
     fontSize: 22,
     fontWeight: '800',
     color: colors.ink,
     letterSpacing: -0.4,
+  },
+  variantPill: {
+    paddingHorizontal: spacing.xs + 4,
+    paddingVertical: 1,
+    borderRadius: radii.pill,
+    backgroundColor: colors.blueSoft,
+    borderWidth: 1,
+    borderColor: colors.blue,
+  },
+  variantPillText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.blueDark,
   },
   headerActions: {
     flexDirection: 'row',

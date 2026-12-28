@@ -254,4 +254,59 @@ describe('LobbyScreen', () => {
       params: { code: 'EFGH45' },
     });
   });
+
+  it('lets users select Truth or Dare in local and online setup and shows badge on Resume card', async () => {
+    const savedTod = createMatch({
+      seed: 9,
+      variantId: 'truth-or-dare',
+      players: [
+        { id: 'p1', name: 'Alice', color: 'red', kind: 'human' },
+        { id: 'p2', name: 'Bob', color: 'yellow', kind: 'human' },
+      ],
+    });
+    await saveMatchSnapshot(savedTod);
+    mockParams = { skipAutoResume: '1' };
+
+    const user = userEvent.setup();
+    await render(<LobbyScreen />);
+
+    expect(await screen.findByTestId('resume-variant-badge')).toHaveTextContent('Truth or Dare');
+
+    await user.press(screen.getByRole('button', { name: 'Local variant Truth or Dare' }));
+    await user.press(screen.getByRole('button', { name: 'Start Match' }));
+    const createdLocal = await loadMatchSnapshot();
+    expect(createdLocal?.variantId).toBe('truth-or-dare');
+    expect(mockReplace).toHaveBeenCalledWith('/match');
+
+    await screen.unmount();
+    const createSpy = jest.spyOn(roomApi, 'createOnlineRoom').mockResolvedValueOnce({
+      ok: true,
+      value: {
+        code: 'GHJK67',
+        playerId: 'p1',
+        sessionToken: 'tok-tod-test',
+        room: {
+          code: 'GHJK67',
+          status: 'lobby',
+          maxPlayers: 2,
+          variantId: 'truth-or-dare',
+          hostPlayerId: 'p1',
+          seq: 1,
+          promptDeadlineMs: null,
+          seats: [],
+        },
+      },
+    });
+    await render(<LobbyScreen />);
+    await user.press(await screen.findByRole('button', { name: 'Online mode' }));
+    await user.type(screen.getByLabelText('Online nickname'), 'Sam');
+    await user.press(screen.getByRole('button', { name: 'Online variant Truth or Dare' }));
+    await user.press(screen.getByRole('button', { name: 'Create Room' }));
+
+    expect(createSpy).toHaveBeenCalledWith({
+      nickname: 'Sam',
+      maxPlayers: 2,
+      variantId: 'truth-or-dare',
+    });
+  });
 });

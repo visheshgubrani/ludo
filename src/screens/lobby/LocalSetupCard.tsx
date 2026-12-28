@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { type PlayerKind, getDefaultSeatColors } from '@/engine';
+import { type PlayerKind, SUPPORTED_VARIANTS, getDefaultSeatColors } from '@/engine';
 import { colors, playerPalette, radii, shadows, spacing } from '@/theme/tokens';
 
 export type PlayerCount = 2 | 3 | 4;
@@ -18,10 +18,12 @@ export function defaultSeatName(index: number, kind: PlayerKind): string {
 
 export interface LocalSetupCardProps {
   readonly playerCount: PlayerCount;
+  readonly variantId: string;
   readonly seats: readonly SeatDraft[];
   readonly starting: boolean;
   readonly errorMessage: string | null;
   readonly onSelectCount: (count: PlayerCount) => void;
+  readonly onSelectVariant: (variantId: string) => void;
   readonly onNameChange: (index: number, value: string) => void;
   readonly onToggleKind: (index: number) => void;
   readonly onStartMatch: () => void;
@@ -29,10 +31,12 @@ export interface LocalSetupCardProps {
 
 export function LocalSetupCard({
   playerCount,
+  variantId,
   seats,
   starting,
   errorMessage,
   onSelectCount,
+  onSelectVariant,
   onNameChange,
   onToggleKind,
   onStartMatch,
@@ -43,6 +47,31 @@ export function LocalSetupCard({
   return (
     <View style={[styles.card, shadows.board]}>
       <Text style={styles.sectionTitle}>New Match</Text>
+
+      <View style={styles.segmented} role="tablist">
+        {SUPPORTED_VARIANTS.map((variant) => {
+          const selected = variantId === variant.id;
+          return (
+            <Pressable
+              key={variant.id}
+              role="button"
+              aria-label={`Local variant ${variant.name}`}
+              aria-checked={selected}
+              accessibilityState={{ checked: selected }}
+              onPress={() => onSelectVariant(variant.id)}
+              style={({ pressed }) => [
+                styles.segment,
+                selected && styles.segmentSelected,
+                pressed && styles.buttonPressed,
+              ]}
+            >
+              <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
+                {variant.name}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
 
       <View style={styles.segmented} role="tablist">
         {PLAYER_COUNTS.map((count) => {

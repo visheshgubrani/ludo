@@ -217,4 +217,54 @@ describe('MatchScreen', () => {
     const updated = await loadMatchSnapshot();
     expect(updated?.turnCount).toBe(1);
   });
+
+  it('shows ChallengePromptModal immediately on mid-prompt resume and displays outcome copy after resolve', async () => {
+    const base = createMatch({
+      seed: 42,
+      variantId: 'truth-or-dare',
+      players: [
+        { id: 'p1', name: 'Alice', color: 'red', kind: 'human' },
+        { id: 'p2', name: 'Bob', color: 'yellow', kind: 'human' },
+      ],
+    });
+    const paused: MatchState = {
+      ...base,
+      phase: 'awaiting_prompt',
+      pendingPrompt: {
+        id: 'tod-resume',
+        type: 'truth_or_dare',
+        actorPlayerId: 'p2',
+        targetPlayerId: 'p1',
+        payload: {
+          tile: 5,
+          attackerPawnId: 'red-0',
+          capturedPawnId: 'yellow-0',
+          truthId: 'truth-01',
+          truthText: 'Resume truth question',
+          dareId: 'dare-01',
+          dareText: 'Resume dare task',
+        },
+      },
+      pendingTurn: {
+        nextPlayerIndex: 0,
+        nextPhase: 'awaiting_roll',
+        consecutiveSixes: 0,
+        bonusRollReason: 'capture',
+      },
+    };
+    await saveMatchSnapshot(paused);
+
+    const user = userEvent.setup();
+    await renderMatchScreen();
+
+    expect(await screen.findByTestId('match-variant-badge')).toHaveTextContent('Truth/Dare');
+    expect(await screen.findByTestId('challenge-prompt-modal')).toBeOnTheScreen();
+
+    await user.press(screen.getByRole('button', { name: 'Choose Truth' }));
+    expect(screen.getByText('Resume truth question')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Done' }));
+
+    expect(screen.queryByTestId('challenge-prompt-modal')).toBeNull();
+    expect(await screen.findByText('Bob completed a Truth! Bonus roll')).toBeOnTheScreen();
+  });
 });

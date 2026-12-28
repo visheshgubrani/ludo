@@ -97,15 +97,19 @@ export function RoomScreen({ code, serverUrl, socketFactory }: RoomScreenProps) 
         localPlayerId={controller.session.playerId}
         activePlayer={controller.activePlayer}
         isMyTurn={controller.isMyTurn}
+        isPromptActor={controller.isPromptActor}
+        promptPending={controller.promptPending}
         lastEvents={controller.lastEvents}
         connectionStatus={controller.connectionStatus}
         isDieRolling={controller.isDieRolling}
+        isBoardAnimating={controller.isBoardAnimating}
         rollNonce={controller.rollNonce}
         dieDisabled={controller.dieDisabled}
         boardDisabled={controller.boardDisabled}
         actionError={controller.actionError}
         onRoll={controller.roll}
         onSelectPawn={controller.selectPawn}
+        onResolveChallenge={controller.resolveChallenge}
         onDieAnimationEnd={controller.handleDieAnimationEnd}
         onBoardAnimationStateChange={controller.handleBoardAnimationStateChange}
         onOpenSettings={() => router.push('/settings')}

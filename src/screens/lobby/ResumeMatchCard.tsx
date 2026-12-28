@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { MatchState } from '@/engine';
+import { type MatchState, getVariantMeta } from '@/engine';
 import { colors, playerPalette, radii, shadows, spacing } from '@/theme/tokens';
 
 export interface ResumeMatchCardProps {
@@ -11,11 +11,19 @@ export interface ResumeMatchCardProps {
 
 export function ResumeMatchCard({ match, onResume, onDiscard }: ResumeMatchCardProps) {
   const activePlayer = match.players[match.currentPlayerIndex] ?? match.players[0];
+  const variantLabel = match.variantId !== 'classic' ? getVariantMeta(match.variantId)?.name : null;
 
   return (
     <View style={[styles.card, shadows.board]} testID="resume-match-card">
       <View style={styles.header}>
-        <Text style={styles.title}>Resume Match</Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>Resume Match</Text>
+          {variantLabel ? (
+            <View style={styles.variantBadge} testID="resume-variant-badge">
+              <Text style={styles.variantBadgeText}>{variantLabel}</Text>
+            </View>
+          ) : null}
+        </View>
         <Text style={styles.metaText}>Turns: {match.turnCount}</Text>
       </View>
 
@@ -77,6 +85,25 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '800',
     color: colors.ink,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    flexShrink: 1,
+  },
+  variantBadge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radii.pill,
+    backgroundColor: colors.blueSoft,
+    borderWidth: 1,
+    borderColor: colors.blue,
+  },
+  variantBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.blueDark,
   },
   metaText: {
     fontSize: 13,

@@ -55,7 +55,7 @@ engine R3 R7 R10, rooms R7, match R7 R8, and board R8 keep holding.
   Done when: C7–C8 hold with Jest tests for local variant execution, mid-prompt persistence, CPU-prompt fallback, online `resolve_prompt` lock/guards, and haptics.
 - [x] P07-T06 Build tactile ChallengePromptModal component
   Done when: C9 holds with Jest tests for choice/reveal, Done/Skip callbacks, spectator countdown, clamped timer, disabled/error states, reduced motion, and `prompt.id` reset.
-- [ ] P07-T07 Wire variant UI across Lobby, Waiting Room, and Match
+- [x] P07-T07 Wire variant UI across Lobby, Waiting Room, and Match
   Done when: C10–C11 hold with Jest tests for variant selection, Waiting Room badge, post-animation modal trigger, status copy, mid-prompt resume, plus `pnpm check:full` and `check_docs.py` green.
 
 ## Acceptance
@@ -68,3 +68,7 @@ Manual:
 - Online Truth-or-Dare (2 devices): trigger capture, verify actor vs spectator modal/countdown, resolve one and let another time out at 60 s → both sync cleanly.
 
 ## Log
+
+### Ready for review · 2026-12-28
+`pnpm check:full` passed (27 Jest suites / 277 tests, 6 `workerd` suites / 28 tests, Worker dry-run, Android Hermes 4.5 MB).
+Phase diff: `P07-T01` is pure refactor (no logic change, covered by existing tests); long hooks/views/switches are declarative UI + `StyleSheet` (`ChallengePromptModal`, `OnlineSetupCard`, `LocalSetupCard`, `MatchScreen`, `RoomMatchView`) and single-concern `useMatchController`, `useRoomEventQueue`, `dispatchServerMessage`, `processAlarmTick`.

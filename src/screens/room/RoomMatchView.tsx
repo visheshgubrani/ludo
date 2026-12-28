@@ -2,9 +2,18 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 
 import { LudoBoard } from '@/components/board/LudoBoard';
 import { TactileDie } from '@/components/dice/TactileDie';
+import {
+  ChallengePromptModal,
+  formatPromptOutcomeStatus,
+} from '@/components/match/ChallengePromptModal';
 import { PodiumModal } from '@/components/match/PodiumModal';
 import { TurnHud, type OnlineSeatPresence } from '@/components/match/TurnHud';
-import type { GameEvent, MatchState, PlayerState } from '@/engine';
+import type {
+  GameEvent,
+  MatchState,
+  PlayerState,
+  TruthOrDarePlayerOutcome,
+} from '@/engine';
 import type { RoomSnapshot } from '@/protocol';
 import type { RoomConnectionStatus } from '@/state/room-socket';
 import { colors, playerPalette, radii, shadows, spacing } from '@/theme/tokens';
@@ -15,15 +24,19 @@ export interface RoomMatchViewProps {
   readonly localPlayerId: string;
   readonly activePlayer: PlayerState;
   readonly isMyTurn: boolean;
+  readonly isPromptActor: boolean;
+  readonly promptPending: boolean;
   readonly lastEvents: readonly GameEvent[];
   readonly connectionStatus: RoomConnectionStatus;
   readonly isDieRolling: boolean;
+  readonly isBoardAnimating: boolean;
   readonly rollNonce: number;
   readonly dieDisabled: boolean;
   readonly boardDisabled: boolean;
   readonly actionError: string | null;
   readonly onRoll: () => void;
   readonly onSelectPawn: (pawnId: string) => void;
+  readonly onResolveChallenge: (outcome: TruthOrDarePlayerOutcome) => void;
   readonly onDieAnimationEnd: () => void;
   readonly onBoardAnimationStateChange: (animating: boolean) => void;
   readonly onOpenSettings: () => void;
@@ -45,6 +58,12 @@ function getOnlineStatusPrompt(
   }
   if (match.phase === 'awaiting_prompt') {
     return 'Paused for challenge';
+  }
+  const resolved = lastEvents.find((event) => event.type === 'prompt_resolved');
+  if (resolved) {
+    const actorName =
+      match.players.find((player) => player.id === resolved.actorPlayerId)?.name ?? 'Player';
+    return formatPromptOutcomeStatus(actorName, resolved.outcome);
   }
   if (!isMyTurn) {
     if (activeSeatBot) return `Bot playing for ${activePlayer.name}…`;
@@ -69,15 +88,19 @@ export function RoomMatchView({
   localPlayerId,
   activePlayer,
   isMyTurn,
+  isPromptActor,
+  promptPending,
   lastEvents,
   connectionStatus,
   isDieRolling,
+  isBoardAnimating,
   rollNonce,
   dieDisabled,
   boardDisabled,
   actionError,
   onRoll,
   onSelectPawn,
+  onResolveChallenge,
   onDieAnimationEnd,
   onBoardAnimationStateChange,
   onOpenSettings,
@@ -195,6 +218,19 @@ export function RoomMatchView({
         rankings={match.rankings}
         turnCount={match.turnCount}
         onBackToLobby={onLeave}
+      />
+
+      <ChallengePromptModal
+        visible={
+          match.phase === 'awaiting_prompt' && match.pendingPrompt !== null && !isBoardAnimating
+        }
+        prompt={match.pendingPrompt}
+        players={match.players}
+        canAct={isPromptActor && connectionStatus === 'connected'}
+        submitting={promptPending}
+        deadlineMs={room.promptDeadlineMs}
+        errorMessage={actionError}
+        onResolve={onResolveChallenge}
       />
     </View>
   );

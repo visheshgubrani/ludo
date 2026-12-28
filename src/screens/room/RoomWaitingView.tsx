@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
+import { getVariantMeta } from '@/engine';
 import type { RoomSeat, RoomSnapshot } from '@/protocol';
 import type { RoomConnectionStatus } from '@/state/room-socket';
 import { colors, playerPalette, radii, shadows, spacing } from '@/theme/tokens';
@@ -76,6 +77,11 @@ export function RoomWaitingView({
         <Text style={styles.codeValue} testID="room-code-text">
           {room.code}
         </Text>
+        <View style={styles.variantPill} testID="waiting-variant-badge">
+          <Text style={styles.variantPillText}>
+            {getVariantMeta(room.variantId)?.name ?? room.variantId}
+          </Text>
+        </View>
         <Pressable
           role="button"
           aria-label="Share room code"
@@ -268,6 +274,20 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     letterSpacing: 6,
     fontVariant: ['tabular-nums'],
+  },
+  variantPill: {
+    alignSelf: 'center',
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: 4,
+    borderRadius: radii.pill,
+    backgroundColor: colors.blueSoft,
+    borderWidth: 1.5,
+    borderColor: colors.blue,
+  },
+  variantPillText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.blueDark,
   },
   shareButton: {
     minHeight: 44,

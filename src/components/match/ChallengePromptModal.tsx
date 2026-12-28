@@ -32,7 +32,22 @@ function computeRemainingSeconds(deadlineMs: number | null | undefined, nowMs: n
   return Math.max(0, Math.min(MAX_TIMEOUT_SECONDS, raw));
 }
 
-export function ChallengePromptModal({
+export function formatPromptOutcomeStatus(actorName: string, outcome: string): string {
+  if (outcome === 'truth_done') return `${actorName} completed a Truth! Bonus roll`;
+  if (outcome === 'dare_done') return `${actorName} completed a Dare! Bonus roll`;
+  if (outcome === 'timed_out') return `${actorName} timed out! Bonus roll`;
+  if (outcome === 'auto_skipped') return `${actorName} auto-skipped! Bonus roll`;
+  return `${actorName} skipped! Bonus roll`;
+}
+
+export function ChallengePromptModal(props: ChallengePromptModalProps) {
+  if (!props.prompt || !props.visible) {
+    return null;
+  }
+  return <ChallengePromptModalContent key={props.prompt.id} {...props} prompt={props.prompt} />;
+}
+
+function ChallengePromptModalContent({
   visible,
   prompt,
   players,
@@ -41,20 +56,15 @@ export function ChallengePromptModal({
   deadlineMs = null,
   errorMessage = null,
   onResolve,
-}: ChallengePromptModalProps) {
+}: Omit<ChallengePromptModalProps, 'prompt'> & { readonly prompt: PendingPrompt }) {
   const reducedMotion = useReducedMotion();
   const [choice, setChoice] = useState<'truth' | 'dare' | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
-    setChoice(null);
-  }, [prompt?.id]);
-
-  useEffect(() => {
     if (!visible || deadlineMs === null || deadlineMs === undefined) {
       return;
     }
-    setNowMs(Date.now());
     const interval = setInterval(() => {
       setNowMs(Date.now());
     }, 1000);
@@ -62,10 +72,6 @@ export function ChallengePromptModal({
       clearInterval(interval);
     };
   }, [visible, deadlineMs]);
-
-  if (!prompt) {
-    return null;
-  }
 
   const actor = players.find((player) => player.id === prompt.actorPlayerId) ?? players[0];
   const attacker = prompt.targetPlayerId

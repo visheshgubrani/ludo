@@ -9,6 +9,7 @@ import {
   type PlayerKind,
   createMatch,
   getDefaultSeatColors,
+  getVariantMeta,
 } from '@/engine';
 import { generateMatchSeed } from '@/state/match-controller';
 import {
@@ -58,6 +59,7 @@ export function LobbyScreen() {
   const [savedMatch, setSavedMatch] = useState<MatchState | null>(null);
   const [mode, setMode] = useState<'local' | 'online'>('local');
   const [playerCount, setPlayerCount] = useState<PlayerCount>(2);
+  const [variantId, setVariantId] = useState<string>('classic');
   const [seats, setSeats] = useState<SeatDraft[]>(createInitialSeats);
   const [starting, setStarting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -183,6 +185,7 @@ export function LobbyScreen() {
       });
       const match = createMatch({
         seed: generateMatchSeed(),
+        variantId,
         players,
       });
       await saveMatchSnapshot(match);
@@ -211,7 +214,11 @@ export function LobbyScreen() {
           <View>
             <Text role="heading" style={styles.title}>Ludo</Text>
             <View style={styles.modePill}>
-              <Text style={styles.modePillText}>Classic Ludo</Text>
+              <Text style={styles.modePillText}>
+                {mode === 'online'
+                  ? 'Tabletop Ludo'
+                  : (getVariantMeta(variantId)?.name ?? 'Classic Ludo')}
+              </Text>
             </View>
           </View>
           <Pressable
@@ -264,10 +271,12 @@ export function LobbyScreen() {
         {mode === 'local' ? (
           <LocalSetupCard
             playerCount={playerCount}
+            variantId={variantId}
             seats={seats}
             starting={starting}
             errorMessage={errorMessage}
             onSelectCount={handleSelectCount}
+            onSelectVariant={setVariantId}
             onNameChange={handleNameChange}
             onToggleKind={handleToggleKind}
             onStartMatch={() => void handleStartMatch()}

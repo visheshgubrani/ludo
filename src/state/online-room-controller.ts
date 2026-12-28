@@ -372,15 +372,7 @@ export function useOnlineRoomController({
         setPendingAction(null);
       }
     },
-    [
-      connectionStatus,
-      isAnimating,
-      isFocused,
-      isPromptActor,
-      match?.pendingPrompt,
-      match?.phase,
-      setPendingAction,
-    ]
+    [connectionStatus, isAnimating, isFocused, isPromptActor, match, setPendingAction]
   );
 
   const leaveRoom = useCallback(async () => {

@@ -347,4 +347,106 @@ describe('RoomScreen', () => {
       params: { skipAutoResume: '1' },
     });
   });
+
+  it('shows variant badge in waiting room and interactive vs spectator challenge modal in match', async () => {
+    await saveRoomSession({ ...HOST_SESSION, playerId: 'p2', nickname: 'Bob' });
+    const sockets: FakeSocket[] = [];
+    const user = userEvent.setup();
+
+    await render(
+      <SettingsProvider>
+        <RoomScreen
+          code="ABCD23"
+          serverUrl="http://localhost:8787"
+          socketFactory={() => {
+            const ws = new FakeSocket();
+            sockets.push(ws);
+            return ws;
+          }}
+        />
+      </SettingsProvider>
+    );
+
+    await screen.findByTestId('room-loading');
+    const todRoom: RoomSnapshot = {
+      ...makeRoom('lobby', 1),
+      variantId: 'truth-or-dare',
+    };
+    await act(async () => {
+      sockets[0].triggerOpen();
+      sockets[0].triggerJson({
+        type: 'room_snapshot',
+        seq: 1,
+        room: todRoom,
+        match: null,
+      });
+    });
+    expect(await screen.findByTestId('waiting-variant-badge')).toHaveTextContent('Truth or Dare');
+
+    const promptMatch: MatchState = {
+      ...makeMatch(),
+      variantId: 'truth-or-dare',
+      phase: 'awaiting_prompt',
+      pendingPrompt: {
+        id: 'tod-online',
+        type: 'truth_or_dare',
+        actorPlayerId: 'p2',
+        targetPlayerId: 'p1',
+        payload: {
+          tile: 5,
+          attackerPawnId: 'red-0',
+          capturedPawnId: 'yellow-0',
+          truthId: 'truth-01',
+          truthText: 'Online truth',
+          dareId: 'dare-01',
+          dareText: 'Online dare',
+        },
+      },
+      pendingTurn: {
+        nextPlayerIndex: 0,
+        nextPhase: 'awaiting_roll',
+        consecutiveSixes: 0,
+        bonusRollReason: 'capture',
+      },
+    };
+    await act(async () => {
+      sockets[0].triggerJson({
+        type: 'room_snapshot',
+        seq: 2,
+        room: { ...todRoom, status: 'playing', seq: 2, promptDeadlineMs: Date.now() + 45_000 },
+        match: promptMatch,
+      });
+    });
+
+    expect(await screen.findByTestId('challenge-choice-view')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Choose Dare' }));
+    expect(screen.getByText('Online dare')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Done' }));
+
+    const sent = sockets[0].sent
+      .map((s) => JSON.parse(s) as { type: string; outcome?: string })
+      .filter((m) => m.type === 'resolve_prompt');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].outcome).toBe('dare_done');
+
+    // Spectator sees read-only modal when another player is the prompt actor.
+    await act(async () => {
+      sockets[0].triggerJson({
+        type: 'room_snapshot',
+        seq: 3,
+        room: { ...todRoom, status: 'playing', seq: 3, promptDeadlineMs: Date.now() + 45_000 },
+        match: {
+          ...promptMatch,
+          pendingPrompt: {
+            ...promptMatch.pendingPrompt!,
+            id: 'tod-spectator',
+            actorPlayerId: 'p1',
+            targetPlayerId: 'p2',
+          },
+        },
+      });
+    });
+    expect(await screen.findByTestId('challenge-spectator-view')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Choose Truth' })).toBeNull();
+  });
 });

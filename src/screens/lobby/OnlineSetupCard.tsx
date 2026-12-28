@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { SUPPORTED_VARIANTS } from '@/engine';
 import {
   MAX_NICKNAME_LENGTH,
   ROOM_CODE_LENGTH,
@@ -21,6 +22,7 @@ export interface OnlineSetupCardProps {
 export function OnlineSetupCard({ onEnterRoom }: OnlineSetupCardProps) {
   const [nickname, setNickname] = useState('');
   const [maxPlayers, setMaxPlayers] = useState<PlayerCount>(2);
+  const [variantId, setVariantId] = useState<string>('classic');
   const [roomCode, setRoomCode] = useState('');
   const [busy, setBusy] = useState<'create' | 'join' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function OnlineSetupCard({ onEnterRoom }: OnlineSetupCardProps) {
     setBusy('create');
     setErrorMessage(null);
     try {
-      const result = await createOnlineRoom({ nickname: cleanNickname, maxPlayers });
+      const result = await createOnlineRoom({ nickname: cleanNickname, maxPlayers, variantId });
       if (!result.ok) {
         setErrorMessage(result.message);
         return;
@@ -128,6 +130,31 @@ export function OnlineSetupCard({ onEnterRoom }: OnlineSetupCardProps) {
       <View style={styles.divider} />
 
       <Text style={styles.subTitle}>Create Room</Text>
+      <View style={styles.segmented} role="tablist">
+        {SUPPORTED_VARIANTS.map((variant) => {
+          const selected = variantId === variant.id;
+          return (
+            <Pressable
+              key={variant.id}
+              role="button"
+              aria-label={`Online variant ${variant.name}`}
+              aria-checked={selected}
+              accessibilityState={{ checked: selected }}
+              onPress={() => setVariantId(variant.id)}
+              style={({ pressed }) => [
+                styles.segment,
+                selected && styles.segmentSelected,
+                pressed && styles.buttonPressed,
+              ]}
+            >
+              <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
+                {variant.name}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       <View style={styles.segmented} role="tablist">
         {PLAYER_COUNTS.map((count) => {
           const selected = maxPlayers === count;
