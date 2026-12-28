@@ -46,7 +46,7 @@ Callers: `src/storage/match-storage.ts` and `src/screens/home/index.tsx` move to
   Done when: C3, C4, and C8 (roll errors) hold with tests for seeded sequences, yard deploy on 6, no-move turn skip, triple-6 forfeit, and wrong-phase rejection.
 - [x] P02-T03 Implement pawn movement, captures, bonus rolls, and podium finish
   Done when: C5, C6, C7, and C8 (move errors) hold with tests for safe-tile immunity, multi-pawn captures, chained bonus-roll/streak-reset edge cases, exact finish, and 2–4 player podium completion.
-- [ ] P02-T04 Add VariantRules hook seam and PendingPrompt pause-resume lifecycle
+- [x] P02-T04 Add VariantRules hook seam and PendingPrompt pause-resume lifecycle
   Done when: C8 (prompt errors) and C9 hold with tests for `classicVariant` and a fake capture-prompt variant verifying pause, action rejection while paused, and exact turn resume.
 - [ ] P02-T05 Validate full snapshots and switch callers from skeleton
   Done when: C10 and engine R1 hold, earlier skeleton snapshots fall back to `null`, `src/engine/match.ts` is deleted, storage and `HomeScreen` tests pass, and `pnpm check:full` passes.

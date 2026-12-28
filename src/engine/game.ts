@@ -18,7 +18,10 @@ import type {
   PendingTurn,
   PlayerColor,
   PlayerState,
+  PromptResolution,
+  VariantRules,
 } from './types';
+import { classicVariant } from './variant';
 
 const UINT32_MOD = 0x100000000;
 const VALID_COLORS = new Set<string>(PLAYER_COLORS);
@@ -423,7 +426,11 @@ function buildPendingTurn(
   };
 }
 
-export function applyMove(state: MatchState, pawnId: string): EngineResult {
+export function applyMove(
+  state: MatchState,
+  pawnId: string,
+  variant: VariantRules = classicVariant
+): EngineResult {
   if (state.phase === 'finished') {
     return { ok: false, error: 'MATCH_FINISHED', state };
   }
@@ -478,5 +485,53 @@ export function applyMove(state: MatchState, pawnId: string): EngineResult {
     ...rankingEvents,
   ];
 
+  const prompt = variant.afterMove ? variant.afterMove(postMoveState, coreEvents) : null;
+  if (prompt !== null) {
+    return {
+      ok: true,
+      state: {
+        ...postMoveState,
+        phase: 'awaiting_prompt',
+        pendingPrompt: prompt,
+        pendingTurn,
+      },
+      events: [...coreEvents, { type: 'prompt_opened', prompt }],
+    };
+  }
+
   return finalizeTurnTransition(postMoveState, pendingTurn, coreEvents);
+}
+
+export function resolvePrompt(
+  state: MatchState,
+  resolution: PromptResolution,
+  variant: VariantRules = classicVariant
+): EngineResult {
+  if (state.phase === 'finished') {
+    return { ok: false, error: 'MATCH_FINISHED', state };
+  }
+  if (state.phase !== 'awaiting_prompt') {
+    return { ok: false, error: 'INVALID_PHASE', state };
+  }
+  if (state.pendingPrompt === null || state.pendingTurn === null) {
+    return { ok: false, error: 'NO_PENDING_PROMPT', state };
+  }
+  if (resolution.promptId !== state.pendingPrompt.id) {
+    return { ok: false, error: 'PROMPT_ID_MISMATCH', state };
+  }
+  if (resolution.actorPlayerId !== state.pendingPrompt.actorPlayerId) {
+    return { ok: false, error: 'INVALID_PROMPT_ACTOR', state };
+  }
+
+  const promptEvents: GameEvent[] = [
+    {
+      type: 'prompt_resolved',
+      promptId: resolution.promptId,
+      actorPlayerId: resolution.actorPlayerId,
+      outcome: resolution.outcome,
+    },
+    ...(variant.onPromptResolved?.(state, state.pendingPrompt, resolution) ?? []),
+  ];
+
+  return finalizeTurnTransition(state, state.pendingTurn, promptEvents);
 }
