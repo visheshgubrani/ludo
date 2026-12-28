@@ -44,7 +44,7 @@ Callers: `src/storage/match-storage.ts` and `src/screens/home/index.tsx` move to
   Done when: C1 and C2 hold with unit tests for 2–4 player setup, invalid config rejection, track wrapping, home-column bounds, and all 8 safe tiles.
 - [x] P02-T02 Implement deterministic rolling, legal moves, and triple-6 forfeit
   Done when: C3, C4, and C8 (roll errors) hold with tests for seeded sequences, yard deploy on 6, no-move turn skip, triple-6 forfeit, and wrong-phase rejection.
-- [ ] P02-T03 Implement pawn movement, captures, bonus rolls, and podium finish
+- [x] P02-T03 Implement pawn movement, captures, bonus rolls, and podium finish
   Done when: C5, C6, C7, and C8 (move errors) hold with tests for safe-tile immunity, multi-pawn captures, chained bonus-roll/streak-reset edge cases, exact finish, and 2–4 player podium completion.
 - [ ] P02-T04 Add VariantRules hook seam and PendingPrompt pause-resume lifecycle
   Done when: C8 (prompt errors) and C9 hold with tests for `classicVariant` and a fake capture-prompt variant verifying pause, action rejection while paused, and exact turn resume.

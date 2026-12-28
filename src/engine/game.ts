@@ -5,14 +5,17 @@ import {
   PLAYER_COLORS,
   YARD_PROGRESS,
   getOuterTile,
+  isSafeTile,
 } from './board';
 import type {
+  BonusRollReason,
   CreateMatchConfig,
   EngineResult,
   GameEvent,
   LegalMove,
   MatchState,
   PawnState,
+  PendingTurn,
   PlayerColor,
   PlayerState,
 } from './types';
@@ -260,4 +263,220 @@ export function rollDice(state: MatchState): EngineResult {
     },
     events: [rolledEvent],
   };
+}
+
+function finalizeTurnTransition(
+  state: MatchState,
+  pendingTurn: PendingTurn,
+  events: readonly GameEvent[]
+): EngineResult {
+  const previousPlayer = state.players[state.currentPlayerIndex];
+  const nextState: MatchState = {
+    ...state,
+    phase: pendingTurn.nextPhase,
+    currentPlayerIndex: pendingTurn.nextPlayerIndex,
+    consecutiveSixes: pendingTurn.consecutiveSixes,
+    pendingPrompt: null,
+    pendingTurn: null,
+  };
+
+  if (pendingTurn.nextPhase === 'finished') {
+    return {
+      ok: true,
+      state: nextState,
+      events: [...events, { type: 'match_finished', rankings: nextState.rankings }],
+    };
+  }
+
+  if (pendingTurn.bonusRollReason !== null) {
+    return {
+      ok: true,
+      state: nextState,
+      events: [
+        ...events,
+        {
+          type: 'bonus_roll_granted',
+          playerId: previousPlayer.id,
+          reason: pendingTurn.bonusRollReason,
+        },
+      ],
+    };
+  }
+
+  const nextPlayer = state.players[pendingTurn.nextPlayerIndex];
+  return {
+    ok: true,
+    state: nextState,
+    events: [
+      ...events,
+      { type: 'turn_changed', previousPlayerId: previousPlayer.id, nextPlayerId: nextPlayer.id },
+    ],
+  };
+}
+
+function applyCaptures(
+  pawns: readonly PawnState[],
+  attacker: PlayerState,
+  move: LegalMove
+): { pawns: PawnState[]; capturedEvents: GameEvent[] } {
+  if (move.targetOuterTile === null || isSafeTile(move.targetOuterTile)) {
+    return { pawns: [...pawns], capturedEvents: [] };
+  }
+
+  const targetTile = move.targetOuterTile;
+  const capturedEvents: GameEvent[] = [];
+  const nextPawns = pawns.map((pawn) => {
+    if (pawn.playerId === attacker.id) {
+      return pawn;
+    }
+    if (getOuterTile(pawn.color, pawn.progress) !== targetTile) {
+      return pawn;
+    }
+    capturedEvents.push({
+      type: 'pawn_captured',
+      attackerPlayerId: attacker.id,
+      attackerPawnId: move.pawnId,
+      capturedPlayerId: pawn.playerId,
+      capturedPawnId: pawn.id,
+      tile: targetTile,
+    });
+    return { ...pawn, progress: YARD_PROGRESS };
+  });
+
+  return { pawns: nextPawns, capturedEvents };
+}
+
+function buildPendingTurn(
+  state: MatchState,
+  playerFinishedAll: boolean,
+  hasCapture: boolean,
+  move: LegalMove
+): { rankings: readonly string[]; events: GameEvent[]; pendingTurn: PendingTurn } {
+  const currentPlayer = state.players[state.currentPlayerIndex];
+  const rankings = [...state.rankings];
+  const events: GameEvent[] = [];
+
+  if (playerFinishedAll) {
+    rankings.push(currentPlayer.id);
+    events.push({ type: 'player_finished', playerId: currentPlayer.id, rank: rankings.length });
+
+    const remaining = state.players.filter((player) => !rankings.includes(player.id));
+    if (remaining.length <= 1) {
+      if (remaining.length === 1) {
+        rankings.push(remaining[0].id);
+      }
+      return {
+        rankings,
+        events,
+        pendingTurn: {
+          nextPlayerIndex: state.currentPlayerIndex,
+          nextPhase: 'finished',
+          consecutiveSixes: 0,
+          bonusRollReason: null,
+        },
+      };
+    }
+
+    return {
+      rankings,
+      events,
+      pendingTurn: {
+        nextPlayerIndex: findNextActivePlayerIndex(state.players, rankings, state.currentPlayerIndex),
+        nextPhase: 'awaiting_roll',
+        consecutiveSixes: 0,
+        bonusRollReason: null,
+      },
+    };
+  }
+
+  let bonusRollReason: BonusRollReason | null = null;
+  if (hasCapture) {
+    bonusRollReason = 'capture';
+  } else if (move.finishesPawn) {
+    bonusRollReason = 'pawn_finished';
+  } else if (state.lastRoll === 6) {
+    bonusRollReason = 'rolled_six';
+  }
+
+  if (bonusRollReason !== null) {
+    return {
+      rankings,
+      events,
+      pendingTurn: {
+        nextPlayerIndex: state.currentPlayerIndex,
+        nextPhase: 'awaiting_roll',
+        consecutiveSixes: state.consecutiveSixes,
+        bonusRollReason,
+      },
+    };
+  }
+
+  return {
+    rankings,
+    events,
+    pendingTurn: {
+      nextPlayerIndex: findNextActivePlayerIndex(state.players, rankings, state.currentPlayerIndex),
+      nextPhase: 'awaiting_roll',
+      consecutiveSixes: 0,
+      bonusRollReason: null,
+    },
+  };
+}
+
+export function applyMove(state: MatchState, pawnId: string): EngineResult {
+  if (state.phase === 'finished') {
+    return { ok: false, error: 'MATCH_FINISHED', state };
+  }
+  if (state.phase !== 'awaiting_move' || state.lastRoll === null) {
+    return { ok: false, error: 'INVALID_PHASE', state };
+  }
+
+  if (!state.pawns.some((pawn) => pawn.id === pawnId)) {
+    return { ok: false, error: 'UNKNOWN_PAWN', state };
+  }
+
+  const move = getLegalMoves(state).find((candidate) => candidate.pawnId === pawnId);
+  if (!move) {
+    return { ok: false, error: 'ILLEGAL_MOVE', state };
+  }
+
+  const currentPlayer = state.players[state.currentPlayerIndex];
+  const movedPawns = state.pawns.map((pawn) =>
+    pawn.id === pawnId ? { ...pawn, progress: move.toProgress } : pawn
+  );
+  const { pawns: postCapturePawns, capturedEvents } = applyCaptures(
+    movedPawns,
+    currentPlayer,
+    move
+  );
+
+  const playerFinishedAll = postCapturePawns
+    .filter((pawn) => pawn.playerId === currentPlayer.id)
+    .every((pawn) => pawn.progress === FINISH_PROGRESS);
+
+  const { rankings, events: rankingEvents, pendingTurn } = buildPendingTurn(
+    state,
+    playerFinishedAll,
+    capturedEvents.length > 0,
+    move
+  );
+
+  const postMoveState: MatchState = {
+    ...state,
+    pawns: postCapturePawns,
+    rankings,
+  };
+  const coreEvents: GameEvent[] = [
+    {
+      type: 'pawn_moved',
+      playerId: currentPlayer.id,
+      pawnId: move.pawnId,
+      fromProgress: move.fromProgress,
+      toProgress: move.toProgress,
+    },
+    ...capturedEvents,
+    ...rankingEvents,
+  ];
+
+  return finalizeTurnTransition(postMoveState, pendingTurn, coreEvents);
 }

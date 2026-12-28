@@ -1,5 +1,5 @@
 import { FINISH_PROGRESS, HOME_COLUMN_START_PROGRESS, YARD_PROGRESS, getDefaultSeatColors } from './board';
-import { createMatch, getLegalMoves, rollDice } from './game';
+import { applyMove, createMatch, getLegalMoves, rollDice } from './game';
 import type { CreateMatchConfig, MatchState, PlayerConfig } from './types';
 
 function withNextRoll(state: MatchState, targetDie: number): MatchState {
@@ -361,5 +361,316 @@ describe('rollDice and getLegalMoves', () => {
     const result = rollDice(state);
 
     expect(result).toEqual({ ok: false, error, state });
+  });
+});
+
+function rollExact(state: MatchState, die: number): MatchState {
+  const rolled = rollDice(withNextRoll(state, die));
+  if (!rolled.ok) {
+    throw new Error(`Expected roll to succeed, got ${rolled.error}`);
+  }
+  return rolled.state;
+}
+
+describe('applyMove, captures, bonus rolls, and podium finish', () => {
+  it('deploys a yard pawn on 6, grants a bonus roll, and keeps consecutiveSixes at 1', () => {
+    const rolled = rollExact(createMatch({ seed: 1, players: makePlayers(2) }), 6);
+    const moved = applyMove(rolled, 'red-0');
+
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.phase).toBe('awaiting_roll');
+    expect(moved.state.currentPlayerIndex).toBe(0);
+    expect(moved.state.consecutiveSixes).toBe(1);
+    expect(moved.state.pawns.find((pawn) => pawn.id === 'red-0')?.progress).toBe(0);
+    expect(moved.events).toEqual([
+      {
+        type: 'pawn_moved',
+        playerId: 'p1',
+        pawnId: 'red-0',
+        fromProgress: YARD_PROGRESS,
+        toProgress: 0,
+      },
+      { type: 'bonus_roll_granted', playerId: 'p1', reason: 'rolled_six' },
+    ]);
+  });
+
+  it('captures a single opponent pawn on a non-safe outer tile and grants a bonus roll', () => {
+    let state = createMatch({ seed: 1, players: makePlayers(2) });
+    // Red progress 5 -> outer tile 5 (non-safe). Yellow starts at 26, so progress 31 -> outer tile 5.
+    state = setPawnProgress(state, 'red-0', 2);
+    state = setPawnProgress(state, 'yellow-0', 31);
+    const rolled = rollExact(state, 3);
+    const moved = applyMove(rolled, 'red-0');
+
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.pawns.find((pawn) => pawn.id === 'red-0')?.progress).toBe(5);
+    expect(moved.state.pawns.find((pawn) => pawn.id === 'yellow-0')?.progress).toBe(YARD_PROGRESS);
+    expect(moved.state.currentPlayerIndex).toBe(0);
+    expect(moved.state.consecutiveSixes).toBe(0);
+    expect(moved.events).toEqual([
+      { type: 'pawn_moved', playerId: 'p1', pawnId: 'red-0', fromProgress: 2, toProgress: 5 },
+      {
+        type: 'pawn_captured',
+        attackerPlayerId: 'p1',
+        attackerPawnId: 'red-0',
+        capturedPlayerId: 'p2',
+        capturedPawnId: 'yellow-0',
+        tile: 5,
+      },
+      { type: 'bonus_roll_granted', playerId: 'p1', reason: 'capture' },
+    ]);
+  });
+
+  it('captures every opponent pawn stacked on a non-safe tile and grants only one bonus roll', () => {
+    let state = createMatch({ seed: 1, players: makePlayers(2) });
+    // Red lands on outer tile 10 (non-safe); yellow-0 and yellow-1 are both at progress 36 -> outer tile 10.
+    state = setPawnProgress(state, 'red-0', 6);
+    state = setPawnProgress(state, 'yellow-0', 36);
+    state = setPawnProgress(state, 'yellow-1', 36);
+    const rolled = rollExact(state, 4);
+    const moved = applyMove(rolled, 'red-0');
+
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.pawns.find((pawn) => pawn.id === 'yellow-0')?.progress).toBe(YARD_PROGRESS);
+    expect(moved.state.pawns.find((pawn) => pawn.id === 'yellow-1')?.progress).toBe(YARD_PROGRESS);
+    expect(moved.events.filter((event) => event.type === 'pawn_captured')).toHaveLength(2);
+    expect(moved.events.filter((event) => event.type === 'bonus_roll_granted')).toEqual([
+      { type: 'bonus_roll_granted', playerId: 'p1', reason: 'capture' },
+    ]);
+  });
+
+  it.each([
+    ['start safe tile (0)', 26, YARD_PROGRESS, 6, 0],
+    ['star safe tile (8)', 34, 5, 3, 8],
+  ])('never captures opponents on %s and passes turn on non-6', (_label, yellowProgress, redStart, die, tile) => {
+    let state = createMatch({ seed: 1, players: makePlayers(2) });
+    state = setPawnProgress(state, 'red-0', redStart);
+    state = setPawnProgress(state, 'yellow-0', yellowProgress);
+    const rolled = rollExact(state, die);
+    const moved = applyMove(rolled, 'red-0');
+
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.pawns.find((pawn) => pawn.id === 'yellow-0')?.progress).toBe(yellowProgress);
+    expect(moved.events.some((event) => event.type === 'pawn_captured')).toBe(false);
+    if (die !== 6) {
+      expect(moved.state.currentPlayerIndex).toBe(1);
+    }
+    expect(tile).toBeGreaterThanOrEqual(0);
+  });
+
+  it('never captures friendly pawns stacked on a non-safe tile or inside home column', () => {
+    let state = createMatch({ seed: 1, players: makePlayers(2) });
+    state = setPawnProgress(state, 'red-0', 4);
+    state = setPawnProgress(state, 'red-1', 7);
+    const rolled = rollExact(state, 3);
+    const moved = applyMove(rolled, 'red-0');
+
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.pawns.find((pawn) => pawn.id === 'red-0')?.progress).toBe(7);
+    expect(moved.state.pawns.find((pawn) => pawn.id === 'red-1')?.progress).toBe(7);
+    expect(moved.events.some((event) => event.type === 'pawn_captured')).toBe(false);
+    expect(moved.state.currentPlayerIndex).toBe(1);
+  });
+
+  it('grants at most one bonus roll when rolling a 6 and capturing on the same move', () => {
+    let state = createMatch({ seed: 1, players: makePlayers(2) });
+    state = setPawnProgress(state, 'red-0', 4);
+    state = setPawnProgress(state, 'yellow-0', 36); // outer tile 10
+    const rolled = rollExact(state, 6);
+    const moved = applyMove(rolled, 'red-0');
+
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.currentPlayerIndex).toBe(0);
+    expect(moved.state.consecutiveSixes).toBe(1);
+    expect(moved.events.filter((event) => event.type === 'bonus_roll_granted')).toHaveLength(1);
+  });
+
+  it('resets consecutiveSixes on a non-6 capture so two following 6s succeed and the third forfeits', () => {
+    let state = createMatch({ seed: 1, players: makePlayers(2) });
+    state = setPawnProgress(state, 'red-0', 2);
+    state = setPawnProgress(state, 'yellow-0', 37); // outer tile 11
+    // Roll 6 (streak 1): red-0 moves 2 -> 8
+    state = rollExact(state, 6);
+    let moved = applyMove(state, 'red-0');
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.consecutiveSixes).toBe(1);
+
+    // Roll 3 (capture at tile 11): streak resets to 0, bonus roll granted
+    state = rollExact(moved.state, 3);
+    moved = applyMove(state, 'red-0');
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.consecutiveSixes).toBe(0);
+    expect(moved.state.currentPlayerIndex).toBe(0);
+
+    // Next two 6s succeed (streak 1 and 2)
+    state = rollExact(moved.state, 6);
+    moved = applyMove(state, 'red-0');
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.consecutiveSixes).toBe(1);
+
+    state = rollExact(moved.state, 6);
+    moved = applyMove(state, 'red-0');
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.consecutiveSixes).toBe(2);
+
+    // Third consecutive 6 forfeits
+    const thirdSix = rollDice(withNextRoll(moved.state, 6));
+    expect(thirdSix.ok).toBe(true);
+    if (!thirdSix.ok) {
+      return;
+    }
+    expect(thirdSix.state.currentPlayerIndex).toBe(1);
+    expect(thirdSix.state.consecutiveSixes).toBe(0);
+    expect(thirdSix.events).toContainEqual({
+      type: 'turn_forfeited',
+      playerId: 'p1',
+      reason: 'triple_six',
+    });
+  });
+
+  it('grants a bonus roll on finishing a non-final pawn with a non-6 roll', () => {
+    let state = createMatch({ seed: 1, players: makePlayers(2) });
+    state = setPawnProgress(state, 'red-0', 54);
+    const rolled = rollExact(state, 2);
+    const moved = applyMove(rolled, 'red-0');
+
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.pawns.find((pawn) => pawn.id === 'red-0')?.progress).toBe(FINISH_PROGRESS);
+    expect(moved.state.currentPlayerIndex).toBe(0);
+    expect(moved.events).toContainEqual({
+      type: 'bonus_roll_granted',
+      playerId: 'p1',
+      reason: 'pawn_finished',
+    });
+  });
+
+  it('ends a 2-player match immediately when the first player finishes all 4 pawns', () => {
+    let state = createMatch({ seed: 1, players: makePlayers(2) });
+    state = setPawnProgress(state, 'red-0', FINISH_PROGRESS);
+    state = setPawnProgress(state, 'red-1', FINISH_PROGRESS);
+    state = setPawnProgress(state, 'red-2', FINISH_PROGRESS);
+    state = setPawnProgress(state, 'red-3', 55);
+    const rolled = rollExact(state, 1);
+    const moved = applyMove(rolled, 'red-3');
+
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.phase).toBe('finished');
+    expect(moved.state.rankings).toEqual(['p1', 'p2']);
+    expect(moved.events).toEqual([
+      { type: 'pawn_moved', playerId: 'p1', pawnId: 'red-3', fromProgress: 55, toProgress: 56 },
+      { type: 'player_finished', playerId: 'p1', rank: 1 },
+      { type: 'match_finished', rankings: ['p1', 'p2'] },
+    ]);
+  });
+
+  it('continues a 3-player match without a bonus roll for 1st place until one active player remains', () => {
+    let state = createMatch({ seed: 1, players: makePlayers(3) });
+    state = setPawnProgress(state, 'red-0', FINISH_PROGRESS);
+    state = setPawnProgress(state, 'red-1', FINISH_PROGRESS);
+    state = setPawnProgress(state, 'red-2', FINISH_PROGRESS);
+    state = setPawnProgress(state, 'red-3', 50);
+    state = setPawnProgress(state, 'green-0', FINISH_PROGRESS);
+    state = setPawnProgress(state, 'green-1', FINISH_PROGRESS);
+    state = setPawnProgress(state, 'green-2', FINISH_PROGRESS);
+    state = setPawnProgress(state, 'green-3', 54);
+
+    // Red rolls 6 and finishes 4th pawn -> no bonus roll, turn passes to green.
+    let rolled = rollExact(state, 6);
+    let moved = applyMove(rolled, 'red-3');
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.phase).toBe('awaiting_roll');
+    expect(moved.state.rankings).toEqual(['p1']);
+    expect(moved.state.currentPlayerIndex).toBe(1);
+    expect(moved.state.consecutiveSixes).toBe(0);
+    expect(moved.events.some((event) => event.type === 'bonus_roll_granted')).toBe(false);
+    expect(moved.events).toContainEqual({ type: 'player_finished', playerId: 'p1', rank: 1 });
+    expect(moved.events).toContainEqual({
+      type: 'turn_changed',
+      previousPlayerId: 'p1',
+      nextPlayerId: 'p2',
+    });
+
+    // Green rolls 2 and finishes 4th pawn -> only yellow remains -> match finishes with full podium.
+    rolled = rollExact(moved.state, 2);
+    moved = applyMove(rolled, 'green-3');
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    expect(moved.state.phase).toBe('finished');
+    expect(moved.state.rankings).toEqual(['p1', 'p2', 'p3']);
+    expect(moved.events).toContainEqual({ type: 'player_finished', playerId: 'p2', rank: 2 });
+    expect(moved.events).toContainEqual({ type: 'match_finished', rankings: ['p1', 'p2', 'p3'] });
+  });
+
+  it('rejects invalid applyMove calls leaving input state unchanged', () => {
+    const initial = createMatch({ seed: 1, players: makePlayers(2) });
+    expect(applyMove(initial, 'red-0')).toEqual({ ok: false, error: 'INVALID_PHASE', state: initial });
+
+    const finished = { ...initial, phase: 'finished' as const };
+    expect(applyMove(finished, 'red-0')).toEqual({
+      ok: false,
+      error: 'MATCH_FINISHED',
+      state: finished,
+    });
+
+    let withLegalPawn = setPawnProgress(initial, 'red-0', 54);
+    withLegalPawn = setPawnProgress(withLegalPawn, 'red-1', 10);
+    const rolled = rollExact(withLegalPawn, 4);
+    expect(applyMove(rolled, 'nonexistent')).toEqual({
+      ok: false,
+      error: 'UNKNOWN_PAWN',
+      state: rolled,
+    });
+    // Overshoot pawn (54 + 4 > 56) and opponent pawn are both illegal moves.
+    expect(applyMove(rolled, 'red-0')).toEqual({
+      ok: false,
+      error: 'ILLEGAL_MOVE',
+      state: rolled,
+    });
+    expect(applyMove(rolled, 'yellow-0')).toEqual({
+      ok: false,
+      error: 'ILLEGAL_MOVE',
+      state: rolled,
+    });
   });
 });
