@@ -24,11 +24,16 @@ flowchart TB
   do -. "Imports same pure engine" .-> engine
 ```
 
-Imports flow: `src/app/` → `src/screens/` → `src/components/`, `src/state/`; `src/state/` → `src/engine/`, `src/storage/`; `src/engine/` imports only from `src/engine/`. Enforced by ESLint `no-restricted-imports` rule.
+Imports flow: `src/app/` → `src/screens/` → `src/engine/`, `src/storage/`, `src/theme/`; `src/storage/` → `src/engine/`; `src/engine/` imports only from `src/engine/`. Enforced by ESLint `no-restricted-imports` rule.
 
 ## Modules
 | Path | Owns |
 | --- | --- |
+| `src/app/` | Expo Router route files only |
+| `src/screens/home/` | Home smoke screen wired to engine and storage |
+| `src/engine/` | Pure TypeScript Ludo rules and deterministic RNG |
+| `src/storage/` | AsyncStorage match snapshot persistence and boundary validation |
+| `src/theme/` | Tactile tabletop color, spacing, radius, and shadow tokens |
 
 ## Invariants
 

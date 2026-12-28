@@ -2,7 +2,7 @@
 
 Format: 6
 Kind: feature
-Approved: all
+Approved: 2026-12-28 all
 Depends on: none
 Read: D001, D002, D003, D004, D005
 
@@ -34,7 +34,7 @@ Owners: pure engine → `src/engine/match.ts` (new); snapshot storage → `src/s
   Done when: C2 lint boundary and C5 scripts work; ESLint rejects a forbidden import in `src/engine/` and `pnpm check` passes.
 - [x] P01-T03 Add pure engine skeleton and safe match storage with tests
   Done when: C2 and C4 hold via red-then-green unit tests covering seeded `rollDice` (1..6), save/load round-trip, empty storage, and corrupted JSON fallback.
-- [ ] P01-T04 Build tactile smoke screen wired to engine and storage
+- [x] P01-T04 Build tactile smoke screen wired to engine and storage
   Done when: C3 and C4 hold in RNTL component tests (roll updates die and persists; reload restores; corrupted storage recovers) and `pnpm check:full` passes.
 
 ## Acceptance
@@ -46,3 +46,8 @@ Manual:
 - Launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation.
 
 ## Log
+
+### Ready for review · 2026-12-28
+Full check (`pnpm check:full`) → pass (lint, typecheck, Jest/RNTL, Android Hermes export).
+Auto acceptance → pass.
+Phase diff: P01-T01 and P01-T02 are Expo scaffold, theme tokens, ESLint, and Jest config (no unit logic). `HomeScreen` is 127 lines of straightforward single-screen layout and handlers; splitting it now would add indirection without a second caller.
