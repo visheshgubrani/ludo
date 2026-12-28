@@ -28,6 +28,12 @@ export type {
   WsErrorCode,
 } from './types';
 export {
+  MAX_SERVER_MESSAGE_BYTES,
+  parseApiErrorBody,
+  parseRoomSessionResponse,
+  parseServerMessage,
+} from './server-validate';
+export {
   isValidRoomCode,
   normalizeRoomCode,
   parseClientMessage,

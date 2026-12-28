@@ -47,7 +47,7 @@ rooms R1–R10, match R2 R5 R6, board R6–R9, and storage R1 keep holding.
 ## Tasks
 - [x] P06-T01 Reshape LobbyScreen into modular local setup cards
   Done when: `ResumeMatchCard` and `LocalSetupCard` are extracted with no behavior change, `src/screens/lobby/index.tsx` is under 300 lines, and Lobby tests pass.
-- [ ] P06-T02 Add server response and message validators in protocol
+- [x] P06-T02 Add server response and message validators in protocol
   Done when: C1 holds with Jest tests for HTTP responses, every `ServerMessage` variant, invalid `MatchState`, and ESLint I02 purity.
 - [ ] P06-T03 Add room session storage and HTTP API client
   Done when: C2 and C3 HTTP flows hold with tests for serialized storage, corrupt fallback, URL resolution, timeouts, error mapping, and zero token leaks.
