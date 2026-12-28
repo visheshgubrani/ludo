@@ -2,7 +2,7 @@
 
 Format: 6
 Kind: feature
-Approved: pending
+Approved: 2026-12-28 all
 Depends on: P05
 Touches: src/protocol/, src/storage/, src/state/, src/components/match/, src/screens/lobby/, src/screens/room/, src/app/
 Read: rooms R1–R10, match R2 R5 R6, board R6–R9, storage R1, D005, I02
@@ -45,7 +45,7 @@ rooms R1–R10, match R2 R5 R6, board R6–R9, and storage R1 keep holding.
 | Code sharing | Built-in `Share.share` | `expo-clipboard` | Zero new native dependencies |
 
 ## Tasks
-- [ ] P06-T01 Reshape LobbyScreen into modular local setup cards
+- [x] P06-T01 Reshape LobbyScreen into modular local setup cards
   Done when: `ResumeMatchCard` and `LocalSetupCard` are extracted with no behavior change, `src/screens/lobby/index.tsx` is under 300 lines, and Lobby tests pass.
 - [ ] P06-T02 Add server response and message validators in protocol
   Done when: C1 holds with Jest tests for HTTP responses, every `ServerMessage` variant, invalid `MatchState`, and ESLint I02 purity.

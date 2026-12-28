@@ -28,7 +28,7 @@ Exit result: pending
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
 | P05 | Online room server on Cloudflare Durable Objects | done | [plan](plans/P05-online-room-server.md) |
-| P06 | Online room lobby, sync and reconnect UI | planned | [plan](plans/P06-online-room-ui.md) |
+| P06 | Online room lobby, sync and reconnect UI | approved | [plan](plans/P06-online-room-ui.md) |
 
 ### Milestone 3: Interchangeable Game Variants (Truth or Dare)
 Exit: Select Truth-or-Dare in local and online setup, trigger and resolve a capture challenge prompt on capture, and continue without regressing Classic Ludo tests.
