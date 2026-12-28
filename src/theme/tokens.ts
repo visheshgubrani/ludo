@@ -7,13 +7,36 @@ export const colors = {
   inkMuted: '#6B5B4B',
   red: '#D64045',
   redDark: '#A82A2E',
+  redSoft: '#F8DADB',
   green: '#2A9D63',
   greenDark: '#1E7448',
+  greenSoft: '#D5EFE2',
   yellow: '#E6A817',
   yellowDark: '#B5810A',
+  yellowSoft: '#FBF0D1',
   blue: '#2D6CDF',
   blueDark: '#1E4FA8',
+  blueSoft: '#D8E5FA',
   white: '#FFFFFF',
+  boardFrame: '#C9AD7F',
+  boardFrameDark: '#9A7D52',
+  tileStroke: '#DFD2B8',
+  safeTileTint: '#F4ECDC',
+  safeStar: '#B89B6A',
+  crownGold: '#F0C04A',
+  crownGoldDark: '#C2911F',
+  pawnGloss: 'rgba(255, 255, 255, 0.55)',
+  pawnRim: '#FFFFFF',
+  legalGlow: '#1F1810',
+  captureBurst: '#FF7B29',
+  hudSurface: '#F8F1E3',
+} as const;
+
+export const playerPalette = {
+  red: { fill: colors.red, dark: colors.redDark, soft: colors.redSoft },
+  green: { fill: colors.green, dark: colors.greenDark, soft: colors.greenSoft },
+  yellow: { fill: colors.yellow, dark: colors.yellowDark, soft: colors.yellowSoft },
+  blue: { fill: colors.blue, dark: colors.blueDark, soft: colors.blueSoft },
 } as const;
 
 export const spacing = {

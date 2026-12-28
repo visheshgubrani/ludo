@@ -2,7 +2,7 @@
 
 Format: 6
 Kind: feature
-Approved: pending
+Approved: 2026-12-28 all
 Depends on: P02
 Read: engine R1 R3 R5 R7 R10, D001, D003, D004, I01
 
@@ -42,7 +42,7 @@ Screen (`src/screens/home/index.tsx`): 2P Pass-and-Play (`red` vs `yellow`) wire
 | Legal stack | Lift legal pawns above non-legal | Modal picker | Friendly stacked pawns share identical moves; saves a tap |
 
 ## Tasks
-- [ ] P03-T01 Add board theme tokens and 15×15 layout geometry
+- [x] P03-T01 Add board theme tokens and 15×15 layout geometry
   Done when: C1–C2 hold with unit tests for 52 outer tiles, 8 safe tiles, yards, home columns, finish zones, waypoints, and 2–4+ pawn offsets.
 - [ ] P03-T02 Build static SVG board and glossy pawn overlay
   Done when: C2–C4 and C8 (reduced motion) hold with component tests for static board, pawn placement, legal rings, safe-tile z-order, and taps.
