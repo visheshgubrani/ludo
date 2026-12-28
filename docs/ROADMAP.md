@@ -36,7 +36,7 @@ Exit result: pending
 
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
-| P07 | Truth-or-Dare capture variant and prompt UI | approved | [plan](plans/P07-truth-or-dare-variant.md) |
+| P07 | Truth-or-Dare capture variant and prompt UI | done | [plan](plans/P07-truth-or-dare-variant.md) |
 
 ## To check
 - [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
@@ -45,6 +45,8 @@ Exit result: pending
 - [ ] P04: complete a 2P Human vs CPU match and a 4P Pass-and-Play match on Android, background mid-hop, force-close mid-game, reopen, and verify settings persist → 60 fps motion, responsive CPU turns, accurate auto-resume, and podium celebration
 - [ ] P05: run `pnpm --filter ludo-server dev` with two WS clients and test <60 s and >60 s disconnects → rolls sync, <60 s restores seat, >60 s triggers CPU takeover
 - [ ] P06: run `pnpm --filter ludo-server dev` with two devices at `EXPO_PUBLIC_ROOM_SERVER_URL`, create/join a 6-char room, play turns, test <60 s and >60 s drops, and finish → rolls/hops sync, <60 s restores seat, >60 s triggers Bot takeover and reclaim
+- [ ] P07: local Truth-or-Dare — capture a human pawn, force-close mid-prompt, reopen, resolve → prompt restores and attacker gets bonus roll
+- [ ] P07: online Truth-or-Dare (2 devices) — trigger capture, verify actor vs spectator modal/countdown, resolve one and let another time out at 60 s → both sync cleanly
 
 ## Next
 - None queued beyond P07; pick next from Backlog.
@@ -64,6 +66,5 @@ Exit result: pending
 - S3 Surface error or keep Resume card when `clearMatchSnapshot` fails in `LobbyScreen.handleDiscardSaved` (P04 review, 2026-12-28)
 - S3 Align player-count toggle ARIA roles (`tablist` vs `radiogroup`/`radio`) in `LobbyScreen` (P04 review, 2026-12-28)
 - S3 Add explicit 3-player HUD test case in `src/components/match/TurnHud.test.tsx` (P04 review, 2026-12-28)
-- Split `server/src/room-do.ts` (624 lines) lobby vs match message handlers before adding M3 prompts (P05 review, 2026-12-28)
 - S3 Strip C1 control and bidi override chars in `src/protocol/validate.ts` `sanitizeNickname` (P05 review, 2026-12-28)
-- Split `useOnlineRoomController` (507 lines) event/animation queue helper before M3 adds prompt handling (P06 review, 2026-12-28)
+- Split `src/state/match-controller.ts` (495 lines) and `src/components/match/ChallengePromptModal.tsx` (462 lines) before adding another variant (P07 review, 2026-12-28)

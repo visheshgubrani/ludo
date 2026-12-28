@@ -75,6 +75,11 @@ Phase diff: `P07-T01` is pure refactor (no logic change, covered by existing tes
 
 ### Review · 2026-12-28
 By: fresh subagent
-- `src/state/match-controller.ts` (495 lines) and `src/components/match/ChallengePromptModal.tsx` (462 lines) — grew past 400 lines; each stays single-concern today (controller hook and modal + StyleSheet) — note for future split before adding another variant → backlog
-- `docs/ROADMAP.md` Backlog — two cleanup lines for `room-do.ts` and `useOnlineRoomController` splits are now done by P07-T01 → fixed in Close
-- Builder's `Choices:` and Ready-for-review answers accepted: `P07-T01` is a pure refactor covered by existing tests; `pnpm check:full` re-run and passed (27 Jest suites / 277 tests, 6 `workerd` suites / 28 tests, Worker dry-run, Android Hermes 4.5 MB). No functional defects found across C1–C11.
+- `src/state/match-controller.ts` (495 lines) and `src/components/match/ChallengePromptModal.tsx` (462 lines) — grew past 400 lines; each stays single-concern today (controller hook and modal + StyleSheet) — split before adding another variant → backlog
+- `docs/ROADMAP.md` Backlog — two cleanup lines for `room-do.ts` and `useOnlineRoomController` splits are done by P07-T01 — removed in Close → fixed
+Builder's `Choices:` and Ready-for-review answers accepted: `P07-T01` is a pure refactor covered by existing tests; `pnpm check:full` passed (27 Jest suites / 277 tests, 6 `workerd` suites / 28 tests, Worker dry-run, Android Hermes 4.5 MB). No functional defects found across C1–C11.
+
+### Outcome · 2026-12-28
+Delivered: Truth-or-Dare capture variant, canonical variant registry, built-in 24+24 party-safe deck, online prompt deadline/timeout/bot resolution with SQLite migration, local/online controller wiring and haptics, shared `ChallengePromptModal`, and Lobby/Waiting Room/Match variant UI.
+Specs: engine R11 changed, R13 added; rooms R1, R6, R9 changed; match R1, R9 changed, R10 added.
+Manual: 2 to check (local force-close mid-prompt resume; online 2-device actor/spectator + 60 s timeout).
