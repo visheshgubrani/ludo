@@ -30,8 +30,10 @@ Imports flow: `src/app/` → `src/screens/` → `src/engine/`, `src/storage/`, `
 | Path | Owns |
 | --- | --- |
 | `src/app/` | Expo Router route files only |
-| `src/screens/home/` | Playable 2P Pass-and-Play tabletop screen wired to board, die, feedback, engine, and storage |
-| `src/components/` | Tactile SVG board, animated pawns, and tumbling die UI |
+| `src/screens/lobby/` | 2–4P local match setup, Resume card, and cold-launch auto-resume |
+| `src/screens/match/` | Active 2–4P tabletop match screen wired to controller, HUD, and podium |
+| `src/screens/settings/` | Persisted sound, haptics, and CPU speed modal |
+| `src/components/` | Tactile SVG board, animated pawns, tumbling die, Turn HUD, and Podium UI |
 | `src/feedback/` | Pooled `expo-audio` sound FX and `expo-haptics` wrapper |
 | `src/engine/` | Pure TypeScript Classic Ludo rules, deterministic RNG, VariantRules seam, and snapshot validator |
 | `src/state/` | Local match controller, CPU loop, AppState recovery, and settings context |

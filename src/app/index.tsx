@@ -1,5 +1,5 @@
-import { HomeScreen } from '@/screens/home';
+import { LobbyScreen } from '@/screens/lobby';
 
 export default function IndexRoute() {
-  return <HomeScreen />;
+  return <LobbyScreen />;
 }

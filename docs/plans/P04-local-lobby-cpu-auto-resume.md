@@ -52,7 +52,7 @@ Routes (`src/app/_layout.tsx`, `src/app/index.tsx`, `src/app/match.tsx` (new), `
   Done when: C9 holds with screen tests verifying sound, haptics, and CPU speed toggles persist and dismiss cleanly.
 - [x] P04-T06 Build Match screen and `/match` route
   Done when: C5–C7, C9, and C10 (P03 snapshot compatibility) hold with screen tests covering restored `awaiting_roll`/`awaiting_move`/`awaiting_prompt`/`finished`, CPU turn lockouts, HUD, and podium rematch/lobby flows.
-- [ ] P04-T07 Build Local Lobby with auto-resume and remove HomeScreen
+- [x] P04-T07 Build Local Lobby with auto-resume and remove HomeScreen
   Done when: C3, C4, C8, and C10 hold; `src/screens/home/` is deleted, Lobby handles 2–4P setup, blank-name fallback, ≥1 Human guard, Resume/Discard card, cold-launch auto-resume, and `pnpm check:full` + `check_docs.py` pass.
 
 ## Acceptance
@@ -64,3 +64,7 @@ Manual:
 - Complete a 2P Human vs CPU match and a 4P Pass-and-Play match on Android, background mid-hop, force-close mid-game, reopen, and verify settings persist → 60 fps motion, responsive CPU turns, accurate auto-resume, and podium celebration.
 
 ## Log
+
+### Ready for review · 2026-12-28
+Full check → pass (17 suites, 167 passed, Android Hermes export 4.4MB). Auto acceptance → pass. Zero references to `src/screens/home/` remain.
+Phase diff: `src/screens/lobby/index.tsx` (646 lines) is one screen plus its `StyleSheet`; `src/state/match-controller.ts` (431 lines) is one responsibility (local match lifecycle, CPU loop, and AppState lock recovery); `MatchScreen`/`PodiumModal`/`SettingsScreen` are mostly declarative JSX; `P04-T07` diff count includes deleting `src/screens/home/`.
