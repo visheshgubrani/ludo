@@ -42,8 +42,14 @@ export function isMatchState(value: unknown): value is MatchState {
     return false;
   }
   const candidate = value as Record<string, unknown>;
-  const validSeed = Number.isInteger(candidate.seed) && (candidate.seed as number) >= 0;
-  const validRng = Number.isInteger(candidate.rngState) && (candidate.rngState as number) >= 0;
+  const validSeed =
+    Number.isInteger(candidate.seed) &&
+    (candidate.seed as number) >= 0 &&
+    (candidate.seed as number) < UINT32_MOD;
+  const validRng =
+    Number.isInteger(candidate.rngState) &&
+    (candidate.rngState as number) >= 0 &&
+    (candidate.rngState as number) < UINT32_MOD;
   const validTurn = Number.isInteger(candidate.turnCount) && (candidate.turnCount as number) >= 0;
   const validRoll =
     candidate.lastRoll === null ||

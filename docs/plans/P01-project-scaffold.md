@@ -36,7 +36,7 @@ Owners: pure engine → `src/engine/match.ts` (new); snapshot storage → `src/s
   Done when: C2 and C4 hold via red-then-green unit tests covering seeded `rollDice` (1..6), save/load round-trip, empty storage, and corrupted JSON fallback.
 - [x] P01-T04 Build tactile smoke screen wired to engine and storage
   Done when: C3 and C4 hold in RNTL component tests (roll updates die and persists; reload restores; corrupted storage recovers) and `pnpm check:full` passes.
-- [ ] P01-T05 Fix review findings
+- [x] P01-T05 Fix review findings
   Done when: ESLint rejects deep relative UI/storage imports and Node built-ins in `src/engine/`; `isMatchState` rejects `seed`/`rngState` above `0xffffffff`; rapid double-taps on Roll in `HomeScreen` advance both turns without losing a roll.
 
 ## Acceptance

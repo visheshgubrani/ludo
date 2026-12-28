@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
@@ -86,6 +86,7 @@ function DieFace({ value }: { value: number | null }) {
 
 export function HomeScreen() {
   const [match, setMatch] = useState<MatchState>(() => createMatch(INITIAL_SEED));
+  const matchRef = useRef<MatchState>(match);
   const [hydrated, setHydrated] = useState(false);
 
   const reducedMotion = useReducedMotion();
@@ -97,6 +98,7 @@ export function HomeScreen() {
     loadMatchSnapshot()
       .then((saved) => {
         if (active && saved !== null) {
+          matchRef.current = saved;
           setMatch(saved);
         }
       })
@@ -121,7 +123,8 @@ export function HomeScreen() {
     if (!hydrated) {
       return;
     }
-    const next = rollDice(match);
+    const next = rollDice(matchRef.current);
+    matchRef.current = next;
     setMatch(next);
     void saveMatchSnapshot(next).catch(() => {});
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -149,6 +152,7 @@ export function HomeScreen() {
       return;
     }
     const fresh = createMatch(INITIAL_SEED);
+    matchRef.current = fresh;
     setMatch(fresh);
     void clearMatchSnapshot().catch(() => {});
   }

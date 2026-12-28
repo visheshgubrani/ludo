@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 
 import { MATCH_STORAGE_KEY, loadMatchSnapshot } from '@/storage/match-storage';
 
@@ -65,5 +65,18 @@ describe('HomeScreen', () => {
 
     expect(await screen.findByText('Turns: 0')).toBeOnTheScreen();
     expect(await loadMatchSnapshot()).toBeNull();
+  });
+
+  it('advances both turns when Roll is tapped twice before re-render', async () => {
+    await render(<HomeScreen />);
+    await screen.findByText('Turns: 0');
+    const rollButton = screen.getByRole('button', { name: 'Roll die' });
+
+    // Fire both presses concurrently so both handlers run before React re-renders.
+    await Promise.all([fireEvent.press(rollButton), fireEvent.press(rollButton)]);
+
+    expect(await screen.findByText('Turns: 2')).toBeOnTheScreen();
+    const persisted = await loadMatchSnapshot();
+    expect(persisted?.turnCount).toBe(2);
   });
 });

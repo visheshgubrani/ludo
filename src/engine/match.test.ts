@@ -48,6 +48,8 @@ describe('match engine skeleton', () => {
     expect(isMatchState({ ...createMatch(1), lastRoll: 7 })).toBe(false);
     expect(isMatchState({ ...createMatch(1), lastRoll: 0 })).toBe(false);
     expect(isMatchState({ ...createMatch(1), turnCount: -1 })).toBe(false);
+    expect(isMatchState({ ...createMatch(1), seed: 0x100000000 })).toBe(false);
+    expect(isMatchState({ ...createMatch(1), rngState: 0x100000000 })).toBe(false);
     expect(isMatchState({ ...createMatch(1), seed: 'bad' })).toBe(false);
     expect(isMatchState(null)).toBe(false);
     expect(isMatchState('not-an-object')).toBe(false);
