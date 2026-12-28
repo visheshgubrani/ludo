@@ -72,3 +72,9 @@ Manual:
 ### Ready for review · 2026-12-28
 `pnpm check:full` passed (27 Jest suites / 277 tests, 6 `workerd` suites / 28 tests, Worker dry-run, Android Hermes 4.5 MB).
 Phase diff: `P07-T01` is pure refactor (no logic change, covered by existing tests); long hooks/views/switches are declarative UI + `StyleSheet` (`ChallengePromptModal`, `OnlineSetupCard`, `LocalSetupCard`, `MatchScreen`, `RoomMatchView`) and single-concern `useMatchController`, `useRoomEventQueue`, `dispatchServerMessage`, `processAlarmTick`.
+
+### Review · 2026-12-28
+By: fresh subagent
+- `src/state/match-controller.ts` (495 lines) and `src/components/match/ChallengePromptModal.tsx` (462 lines) — grew past 400 lines; each stays single-concern today (controller hook and modal + StyleSheet) — note for future split before adding another variant → backlog
+- `docs/ROADMAP.md` Backlog — two cleanup lines for `room-do.ts` and `useOnlineRoomController` splits are now done by P07-T01 → fixed in Close
+- Builder's `Choices:` and Ready-for-review answers accepted: `P07-T01` is a pure refactor covered by existing tests; `pnpm check:full` re-run and passed (27 Jest suites / 277 tests, 6 `workerd` suites / 28 tests, Worker dry-run, Android Hermes 4.5 MB). No functional defects found across C1–C11.
