@@ -1,0 +1,76 @@
+import { render, screen } from '@testing-library/react-native';
+
+import { FINISH_PROGRESS, createMatch } from '@/engine';
+
+import { TurnHud } from './TurnHud';
+
+describe('TurnHud', () => {
+  it('renders 2 players with active indicator, CPU tag, and finished pawn progress', async () => {
+    const match = createMatch({
+      seed: 1,
+      players: [
+        { id: 'p1', name: 'Alice', color: 'red', kind: 'human' },
+        { id: 'p2', name: 'Bot', color: 'yellow', kind: 'cpu' },
+      ],
+    });
+    const pawns = match.pawns.map((pawn) =>
+      pawn.id === 'red-0' || pawn.id === 'red-1' ? { ...pawn, progress: FINISH_PROGRESS } : pawn
+    );
+
+    await render(
+      <TurnHud
+        players={match.players}
+        pawns={pawns}
+        currentPlayerIndex={0}
+        rankings={[]}
+        phase="awaiting_roll"
+      />
+    );
+
+    expect(screen.getByTestId('hud-player-p1')).toBeSelected();
+    expect(screen.getByTestId('hud-player-p2')).not.toBeSelected();
+    expect(screen.getByText('Alice')).toBeOnTheScreen();
+    expect(screen.getByText('Bot')).toBeOnTheScreen();
+    expect(screen.getByText('2/4')).toBeOnTheScreen();
+    expect(screen.getByText('0/4')).toBeOnTheScreen();
+    expect(screen.getByText('CPU')).toBeOnTheScreen();
+  });
+
+  it('renders 4 players with rank badges and clears active selection when finished', async () => {
+    const match = createMatch({
+      seed: 2,
+      players: [
+        { id: 'p1', name: 'Red', color: 'red', kind: 'human' },
+        { id: 'p2', name: 'Green', color: 'green', kind: 'cpu' },
+        { id: 'p3', name: 'Yellow', color: 'yellow', kind: 'human' },
+        { id: 'p4', name: 'Blue', color: 'blue', kind: 'cpu' },
+      ],
+    });
+
+    await render(
+      <TurnHud
+        players={match.players}
+        pawns={match.pawns}
+        currentPlayerIndex={2}
+        rankings={['p2', 'p1']}
+        phase="awaiting_roll"
+      />
+    );
+
+    expect(screen.getByTestId('hud-player-p3')).toBeSelected();
+    expect(screen.getByText('1st')).toBeOnTheScreen();
+    expect(screen.getByText('2nd')).toBeOnTheScreen();
+
+    await screen.rerender(
+      <TurnHud
+        players={match.players}
+        pawns={match.pawns}
+        currentPlayerIndex={2}
+        rankings={['p2', 'p1', 'p3', 'p4']}
+        phase="finished"
+      />
+    );
+
+    expect(screen.getByTestId('hud-player-p3')).not.toBeSelected();
+  });
+});
