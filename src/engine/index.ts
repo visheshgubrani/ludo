@@ -16,6 +16,23 @@ export {
 } from './board';
 export { chooseCpuMove } from './cpu';
 export { applyMove, createMatch, getLegalMoves, resolvePrompt, rollDice } from './game';
+export {
+  DARE_DECK,
+  TRUTH_DECK,
+  TRUTH_OR_DARE_OUTCOMES,
+  TRUTH_OR_DARE_PLAYER_OUTCOMES,
+  TRUTH_OR_DARE_PROMPT_TYPE,
+  TRUTH_OR_DARE_VARIANT_ID,
+  isTruthOrDareOutcome,
+  parseTruthOrDarePayload,
+  truthOrDareVariant,
+} from './truth-or-dare';
+export type {
+  ChallengeCard,
+  TruthOrDareOutcome,
+  TruthOrDarePlayerOutcome,
+  TruthOrDarePromptPayload,
+} from './truth-or-dare';
 export type {
   BonusRollReason,
   CreateMatchConfig,
@@ -38,4 +55,10 @@ export type {
   VariantRules,
 } from './types';
 export { isMatchState } from './validate';
-export { classicVariant } from './variant';
+export {
+  SUPPORTED_VARIANTS,
+  classicVariant,
+  getVariantMeta,
+  getVariantRules,
+} from './variant';
+export type { VariantMeta } from './variant';

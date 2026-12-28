@@ -138,7 +138,8 @@ export type EngineErrorCode =
   | 'ILLEGAL_MOVE'
   | 'NO_PENDING_PROMPT'
   | 'PROMPT_ID_MISMATCH'
-  | 'INVALID_PROMPT_ACTOR';
+  | 'INVALID_PROMPT_ACTOR'
+  | 'INVALID_PROMPT_OUTCOME';
 
 export type EngineResult =
   | { readonly ok: true; readonly state: MatchState; readonly events: readonly GameEvent[] }
@@ -147,6 +148,7 @@ export type EngineResult =
 export interface VariantRules {
   readonly id: string;
   readonly afterMove?: (state: MatchState, events: readonly GameEvent[]) => PendingPrompt | null;
+  readonly validateResolution?: (prompt: PendingPrompt, resolution: PromptResolution) => boolean;
   readonly onPromptResolved?: (
     state: MatchState,
     prompt: PendingPrompt,

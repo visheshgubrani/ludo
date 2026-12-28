@@ -522,6 +522,12 @@ export function resolvePrompt(
   if (resolution.actorPlayerId !== state.pendingPrompt.actorPlayerId) {
     return { ok: false, error: 'INVALID_PROMPT_ACTOR', state };
   }
+  if (
+    variant.validateResolution &&
+    !variant.validateResolution(state.pendingPrompt, resolution)
+  ) {
+    return { ok: false, error: 'INVALID_PROMPT_OUTCOME', state };
+  }
 
   const promptEvents: GameEvent[] = [
     {
