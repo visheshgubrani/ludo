@@ -24,7 +24,7 @@ Owners: pure engine → `src/engine/match.ts` (new); snapshot storage → `src/s
 
 | Question | Decision | Rejected | Why |
 | --- | --- | --- | --- |
-| pnpm layout | `.npmrc` with `node-linker=hoisted` | Strict isolated pnpm | Expo Metro and Jest expect flat `node_modules` resolution |
+| pnpm layout | Default isolated `pnpm` | `.npmrc` `node-linker=hoisted` | `pnpm 12` ignores `.npmrc` `node-linker`; Expo SDK 58 Metro and `jest-expo` 58 work cleanly isolated |
 | Storage | `@react-native-async-storage/async-storage` | SQLite / MMKV | Single < 50 KB snapshot needs minimal setup (D004) |
 
 ## Tasks
@@ -62,3 +62,11 @@ By: fresh subagent
 - `.npmrc` — `pnpm 12.11.2` ignores `node-linker=hoisted` (`node_modules/metro` is not hoisted) while D001 and `AGENTS.md` specify hoisted; drop `.npmrc` and update D001/`AGENTS.md` to isolated pnpm, or set `nodeLinker: hoisted` in `pnpm-workspace.yaml`? → user
 - `package.json` `check:full` — `npx expo export` emits an npm unknown-config warning for `node-linker` — switch to `pnpm exec expo export` → fixed
 - `assets/images/` — unused Expo starter images (`tabIcons/*`, `tutorial-web.png`, `react-logo*.png`, `expo-badge*.png`, `expo-logo.png`, `logo-glow.png`) remain after removing demo routes → backlog
+
+### Decision · 2026-12-28
+Drop `.npmrc` and use default isolated `pnpm` (`D001`), since `pnpm 12.11.2` ignores `node-linker=hoisted` in `.npmrc` and Expo SDK 58 Metro and `jest-expo` 58 already pass in isolated mode.
+
+### Outcome · 2026-12-28
+Delivered: Expo Router `src/` scaffold, ESLint-enforced pure/runtime-agnostic `src/engine/` boundary, deterministic `rollDice` skeleton, validated AsyncStorage snapshot adapter, tactile animated smoke screen, and Fast/Full checks.
+Specs: engine R1–R3 added.
+Manual: 1 to check

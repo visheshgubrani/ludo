@@ -36,6 +36,7 @@ Imports flow: `src/app/` → `src/screens/` → `src/engine/`, `src/storage/`, `
 | `src/theme/` | Tactile tabletop color, spacing, radius, and shadow tokens |
 
 ## Invariants
+- I01 `src/engine/` stays pure and runtime-agnostic: zero React, React Native, Expo, Node.js built-in, or UI/state/storage/theme imports at any relative depth — enforced by ESLint `no-restricted-imports` in `eslint.config.js`.
 
 ## Glossary
 - **Pawn**: One of the 4 colored tokens belonging to a player.

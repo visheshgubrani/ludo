@@ -16,7 +16,7 @@ Exit result: pending
 
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
-| P01 | Project scaffold and walking skeleton | approved | [plan](plans/P01-project-scaffold.md) |
+| P01 | Project scaffold and walking skeleton | done | [plan](plans/P01-project-scaffold.md) |
 
 ### Milestone 2: Online Rooms (Play Anywhere)
 Exit: Two devices on separate networks create and join a 6-character room with nicknames, play turns with authoritative server dice rolls, and recover cleanly from a disconnect.
@@ -25,6 +25,9 @@ Exit result: pending
 ### Milestone 3: Interchangeable Game Variants (Truth or Dare)
 Exit: Select Truth-or-Dare in local and online setup, trigger and resolve a capture challenge prompt on capture, and continue without regressing Classic Ludo tests.
 Exit result: pending
+
+## To check
+- [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
 
 ## Next
 - **Classic Ludo engine and variant hook seam (M1):** Pure 52-tile rules, safe tiles, captures, triple-6 forfeit, exact finish, seeded RNG, `GameEvent` emissions, and `VariantRules` interface (Classic). Risk: edge cases in chained bonus rolls and stacking rules.

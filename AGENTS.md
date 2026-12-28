@@ -19,10 +19,13 @@ One owner per concern. Extend it; never add a second.
 - Expo Router routes (routes only): `src/app/`
 - Screen bodies: `src/screens/`
 
+## Gotchas
+- `pnpm 12` ignores `.npmrc` `node-linker`; use default isolated `pnpm` and `pnpm exec` (not `npx`) in scripts.
+- Keep ESLint pinned to v9 for `eslint-config-expo` peer compatibility.
+
 ## Rules
-- `src/engine/` never imports React, React Native, Expo, or UI/storage modules (enforced by ESLint).
+- `src/engine/` never imports React, React Native, Expo, Node.js built-ins, or UI/state/storage/theme modules (enforced by ESLint).
 - Install Expo/RN packages with `npx --yes @expo/agent-cli@latest install <pkg>` so versions match the SDK.
-- Keep `.npmrc` with `node-linker=hoisted` for Expo Metro and Jest resolution under `pnpm`.
 
 ## Workflow
 Every change follows the clean-dev skill (`~/.agents/skills/clean-dev`). Load it before you plan, build, fix, or review.
