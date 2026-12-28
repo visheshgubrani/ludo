@@ -59,6 +59,8 @@ rooms R1–R10, match R2 R5 R6, board R6–R9, and storage R1 keep holding.
   Done when: C3, C4, C9 (HUD/podium), and C10 hold with tests for Local/Online switch, validation, double-submit guard, Rejoin card, cold-launch priority, badges, and podium exit.
 - [x] P06-T07 Build unified Room screen and `/room/[code]` route
   Done when: C6–C10 hold with tests for waiting room, synced play, reconnect/terminal banners, Settings without WS drop, podium exit, plus `pnpm check:full` and `check_docs.py` green.
+- [ ] P06-T08 Fix review findings
+  Done when: `server-validate.ts` reuses `validate.ts` object/JSON/string helpers, `OnlineSetupCard` accepts pasted room codes with spaces/hyphens before slicing to 6 chars, and `room-socket.ts` clears any prior `pongTimer` before scheduling a new one; tests pass.
 
 ## Acceptance
 Auto:
@@ -73,3 +75,11 @@ Manual:
 ### Ready for review · 2026-12-28
 `pnpm check:full` passed (25 Jest suites / 260 tests, 6 `workerd` suites / 26 tests, Worker dry-run, Android Hermes 4.5 MB).
 Phase diff: `P06-T01` is pure refactor (no logic change, covered by existing Lobby tests); long functions/files are flat protocol switches (`server-validate.ts`), declarative screen views + `StyleSheet` (`RoomWaitingView`, `RoomMatchView`, `OnlineSetupCard`, `LocalSetupCard`, `RoomScreen`), and single-concern `useOnlineRoomController`/`openSocket`; duplicated helpers in `server-validate.ts` and `room-session-storage.ts` keep each module standalone (flagged for reviewer).
+
+### Review · 2026-12-28
+By: fresh subagent
+- `src/protocol/server-validate.ts` — duplicates `isPlainObject`, `hasOnlyKeys`, `isNonEmptyString`, `isJsonValue`, `isJsonObject` from `src/protocol/validate.ts` — reuse the owner → P06-T08
+- `src/screens/lobby/OnlineSetupCard.tsx` `roomCode` input — `maxLength={ROOM_CODE_LENGTH}` truncates pasted codes with spaces/hyphens before `normalizeRoomCode` runs — allow separators then slice normalized code to 6 chars → P06-T08
+- `src/state/room-socket.ts` `scheduleHeartbeat` — clear any existing `pongTimer` before assigning a new one → P06-T08
+- `src/state/online-room-controller.ts` `useOnlineRoomController` (507 lines) — consider splitting the event/animation queue helper before M3 adds prompt handling → backlog
+Accepted: `room-session-storage.ts` keeping its own `enqueueWrite` queue so room and match writes stay independent; flat switches and declarative views.
