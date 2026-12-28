@@ -27,7 +27,7 @@ Exit result: pending
 
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
-| P05 | Online room server on Cloudflare Durable Objects | approved | [plan](plans/P05-online-room-server.md) |
+| P05 | Online room server on Cloudflare Durable Objects | done | [plan](plans/P05-online-room-server.md) |
 
 ### Milestone 3: Interchangeable Game Variants (Truth or Dare)
 Exit: Select Truth-or-Dare in local and online setup, trigger and resolve a capture challenge prompt on capture, and continue without regressing Classic Ludo tests.
@@ -38,6 +38,7 @@ Exit result: pending
 - [ ] P02: launch the app on an Android emulator or device after upgrading from a saved skeleton snapshot → recovers cleanly to a fresh match and rolls without crashing
 - [ ] P03: play a 2P match on mid-range Android (roll, deploy, 6-step hop, stack, capture, mute, Reset + repeat turn 1, force-close mid-hop) → 60 fps motion, crisp audio/haptics, no lockup, accurate resume
 - [ ] P04: complete a 2P Human vs CPU match and a 4P Pass-and-Play match on Android, background mid-hop, force-close mid-game, reopen, and verify settings persist → 60 fps motion, responsive CPU turns, accurate auto-resume, and podium celebration
+- [ ] P05: run `pnpm --filter ludo-server dev` with two WS clients and test <60 s and >60 s disconnects → rolls sync, <60 s restores seat, >60 s triggers CPU takeover
 
 ## Next
 - **Online room lobby, sync and reconnect UI (M2):** Create/Join room by 6-char code + nickname, ready states, synced remote dice/move animations, and reconnect recovery banner. Risk: desynced animation queues after rapid reconnects.

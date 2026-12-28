@@ -15,16 +15,18 @@ flowchart TB
   end
   subgraph Edge["Cloudflare Edge (Milestone 2)"]
     do["Room Durable Object (WebSocket + Authoritative Engine)"]
+    protocol["src/protocol/ (Pure TS wire types, validators, RNG scrub)"]
   end
   routes --> screens --> ui
   screens --> state
   state --> storage
   state --> engine
   state -. "WebSocket (M2)" .-> do
-  do -. "Imports same pure engine" .-> engine
+  do --> protocol --> engine
+  do --> engine
 ```
 
-Imports flow: `src/app/` → `src/screens/` → `src/components/`, `src/state/`, `src/engine/`, `src/storage/`, `src/theme/`; `src/state/` → `src/storage/`, `src/feedback/`, `src/engine/`; `src/storage/` → `src/engine/`; `src/engine/` imports only from `src/engine/`. Enforced by ESLint `no-restricted-imports` rule.
+Imports flow: `src/app/` → `src/screens/` → `src/components/`, `src/state/`, `src/engine/`, `src/storage/`, `src/theme/`; `src/state/` → `src/storage/`, `src/feedback/`, `src/engine/`; `src/storage/` → `src/engine/`; `src/protocol/` → `src/engine/`; `server/` → `src/protocol/`, `src/engine/`; `src/engine/` imports only from `src/engine/`. Enforced by ESLint `no-restricted-imports` rule.
 
 ## Modules
 | Path | Owns |
@@ -43,7 +45,8 @@ Imports flow: `src/app/` → `src/screens/` → `src/components/`, `src/state/`,
 | `src/theme/` | Tactile tabletop color, spacing, radius, and shadow tokens |
 
 ## Invariants
-- I01 `src/engine/` stays pure and runtime-agnostic: zero React, React Native, Expo, Node.js built-in, or UI/state/storage/theme imports at any relative depth — enforced by ESLint `no-restricted-imports` in `eslint.config.js`.
+- I01 `src/engine/` stays pure and runtime-agnostic: zero React, React Native, Expo, Node.js built-in, or UI/state/storage/theme/protocol/server imports at any relative depth — enforced by ESLint `no-restricted-imports` in `eslint.config.js`.
+- I02 `src/protocol/` stays pure and runtime-agnostic: zero React, React Native, Expo, Node.js built-in, or UI/state/storage/theme/server imports at any relative depth — enforced by ESLint `no-restricted-imports` in `eslint.config.js`.
 
 ## Glossary
 - **Pawn**: One of the 4 colored tokens belonging to a player.

@@ -85,3 +85,8 @@ By: fresh subagent
 - `docs/plans/P05-online-room-server.md` `Ready for review` — 93 words triggered doc warning — trimmed under 80 → fixed
 - `server/src/room-do.ts` — 624 lines; split lobby vs match handlers before adding M3 prompts → backlog
 - `src/protocol/validate.ts` `sanitizeNickname` — S3 C1 control/bidi chars aren't stripped → backlog
+
+### Outcome · 2026-12-28
+Delivered: pure-TS `src/protocol/`, Cloudflare Worker + SQLite `RoomDurableObject` in `server/`, HTTP create/join/WS upgrade, Hibernating WS auth and match sync, idempotent action receipts, 60 s disconnect grace with CPU takeover, expiry alarms, and review hardening (finished-room alarm loop, duplicate auth, duplicate disconnect, oversized binary frames).
+Specs: rooms R1–R10 added.
+Manual: 1 to check
