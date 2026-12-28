@@ -26,22 +26,23 @@ flowchart TB
   do --> engine
 ```
 
-Imports flow: `src/app/` → `src/screens/` → `src/components/`, `src/state/`, `src/engine/`, `src/storage/`, `src/theme/`; `src/state/` → `src/storage/`, `src/feedback/`, `src/engine/`; `src/storage/` → `src/engine/`; `src/protocol/` → `src/engine/`; `server/` → `src/protocol/`, `src/engine/`; `src/engine/` imports only from `src/engine/`. Enforced by ESLint `no-restricted-imports` rule.
+Imports flow: `src/app/` → `src/screens/` → `src/components/`, `src/state/`, `src/engine/`, `src/protocol/`, `src/storage/`, `src/theme/`; `src/state/` → `src/storage/`, `src/feedback/`, `src/protocol/`, `src/engine/`; `src/storage/` → `src/protocol/`, `src/engine/`; `src/protocol/` → `src/engine/`; `server/` → `src/protocol/`, `src/engine/`; `src/engine/` imports only from `src/engine/`. Enforced by ESLint `no-restricted-imports` rule.
 
 ## Modules
 | Path | Owns |
 | --- | --- |
 | `src/app/` | Expo Router route files only |
-| `src/screens/lobby/` | 2–4P local match setup, Resume card, and cold-launch auto-resume |
+| `src/screens/lobby/` | Local and Online room setup, Resume/Rejoin cards, and cold-launch auto-resume |
 | `src/screens/match/` | Active 2–4P tabletop match screen wired to controller, HUD, and podium |
+| `src/screens/room/` | Unified online waiting room, synced match view, and reconnect/terminal banners |
 | `src/screens/settings/` | Persisted sound, haptics, and CPU speed modal |
 | `src/components/` | Tactile SVG board, animated pawns, tumbling die, Turn HUD, and Podium UI |
 | `src/feedback/` | Pooled `expo-audio` sound FX and `expo-haptics` wrapper |
 | `src/engine/` | Pure TypeScript Classic Ludo rules, deterministic RNG, VariantRules seam, and snapshot validator |
-| `src/protocol/` | Pure TypeScript room/WebSocket wire types, validators, and RNG-scrubbing helpers |
+| `src/protocol/` | Pure TypeScript room/WebSocket wire types, client/server validators, and RNG-scrubbing helpers |
 | `server/` | Cloudflare Worker + SQLite `RoomDurableObject` for online rooms and Hibernating WebSockets |
-| `src/state/` | Local match controller, CPU loop, AppState recovery, and settings context |
-| `src/storage/` | AsyncStorage match snapshot and settings persistence with boundary validation |
+| `src/state/` | Local match controller, online room HTTP/WS client and controller, CPU loop, AppState recovery, and settings context |
+| `src/storage/` | AsyncStorage match snapshot, online room session, and settings persistence with boundary validation |
 | `src/theme/` | Tactile tabletop color, spacing, radius, and shadow tokens |
 
 ## Invariants

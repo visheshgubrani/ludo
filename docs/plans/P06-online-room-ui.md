@@ -57,7 +57,7 @@ rooms R1–R10, match R2 R5 R6, board R6–R9, and storage R1 keep holding.
   Done when: C7 and C8 hold with fake-timer tests for turn locks, `clientActionId`, FIFO playback, cap flush, `seq` gap sync, snapshot flush, presence non-regression, and `AppState` recovery.
 - [x] P06-T06 Extend TurnHud, PodiumModal, and Lobby for Online mode
   Done when: C3, C4, C9 (HUD/podium), and C10 hold with tests for Local/Online switch, validation, double-submit guard, Rejoin card, cold-launch priority, badges, and podium exit.
-- [ ] P06-T07 Build unified Room screen and `/room/[code]` route
+- [x] P06-T07 Build unified Room screen and `/room/[code]` route
   Done when: C6–C10 hold with tests for waiting room, synced play, reconnect/terminal banners, Settings without WS drop, podium exit, plus `pnpm check:full` and `check_docs.py` green.
 
 ## Acceptance
@@ -69,3 +69,7 @@ Manual:
 - Run `pnpm --filter ludo-server dev` with two devices at `EXPO_PUBLIC_ROOM_SERVER_URL`, create/join a 6-char room, play turns, test <60 s and >60 s drops, and finish → rolls/hops sync, <60 s restores seat, >60 s triggers Bot takeover and reclaim.
 
 ## Log
+
+### Ready for review · 2026-12-28
+`pnpm check:full` passed (25 Jest suites / 260 tests, 6 `workerd` suites / 26 tests, Worker dry-run, Android Hermes 4.5 MB).
+Phase diff: `P06-T01` is pure refactor (no logic change, covered by existing Lobby tests); long functions/files are flat protocol switches (`server-validate.ts`), declarative screen views + `StyleSheet` (`RoomWaitingView`, `RoomMatchView`, `OnlineSetupCard`, `LocalSetupCard`, `RoomScreen`), and single-concern `useOnlineRoomController`/`openSocket`; duplicated helpers in `server-validate.ts` and `room-session-storage.ts` keep each module standalone (flagged for reviewer).
