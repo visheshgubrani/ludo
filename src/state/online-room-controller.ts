@@ -15,17 +15,22 @@ import {
   loadRoomSession,
 } from '@/storage/room-session-storage';
 
-import { BOARD_WATCHDOG_MS, DIE_WATCHDOG_MS } from './match-controller';
 import { resolveRoomServerUrl, toRoomWebSocketUrl } from './room-api';
+import {
+  MAX_EVENT_QUEUE,
+  dispatchServerMessage,
+  formatTerminalRoomMessage,
+  nextClientActionId,
+  useRoomEventQueue,
+} from './room-event-queue';
 import {
   RoomSocketClient,
   type RoomConnectionStatus,
-  type RoomSocketTerminalEvent,
   type SocketFactory,
 } from './room-socket';
 import { useSettings } from './settings-context';
 
-export const MAX_EVENT_QUEUE = 4;
+export { MAX_EVENT_QUEUE };
 
 export interface UseOnlineRoomControllerOptions {
   readonly code: string;
@@ -60,34 +65,6 @@ export interface OnlineRoomController {
   readonly handleBoardAnimationStateChange: (animating: boolean) => void;
 }
 
-interface QueuedGameEvents {
-  readonly seq: number;
-  readonly events: readonly GameEvent[];
-  readonly match: MatchState;
-  readonly room: RoomSnapshot;
-}
-
-function terminalMessage(event: RoomSocketTerminalEvent): string {
-  switch (event.reason) {
-    case 'room_closed':
-      return event.closedReason === 'expired'
-        ? 'This room closed after being idle.'
-        : event.closedReason === 'all_disconnected'
-          ? 'This room closed because all players disconnected.'
-          : 'This room was closed.';
-    case 'invalid_token':
-      return 'Your session expired. Please rejoin or create a new room.';
-    case 'room_not_found':
-      return 'This room no longer exists.';
-    case 'replaced':
-      return 'You connected to this room from another session.';
-  }
-}
-
-function nextClientActionId(counter: number): string {
-  return `act-${Date.now().toString(36)}-${counter}`;
-}
-
 export function useOnlineRoomController({
   code,
   isFocused,
@@ -102,11 +79,7 @@ export function useOnlineRoomController({
   const [session, setSession] = useState<StoredRoomSession | null>(null);
   const [room, setRoom] = useState<RoomSnapshot | null>(null);
   const [match, setMatch] = useState<MatchState | null>(null);
-  const [lastEvents, setLastEvents] = useState<readonly GameEvent[]>([]);
   const [connectionStatus, setConnectionStatus] = useState<RoomConnectionStatus>('idle');
-  const [isDieRolling, setIsDieRolling] = useState(false);
-  const [isBoardAnimating, setIsBoardAnimating] = useState(false);
-  const [rollNonce, setRollNonce] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [terminalError, setTerminalError] = useState<string | null>(null);
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
@@ -116,40 +89,21 @@ export function useOnlineRoomController({
   const roomRef = useRef<RoomSnapshot | null>(null);
   const lastSeqRef = useRef<number>(-1);
   const latestRoomSeqRef = useRef<number>(-1);
-  const queueRef = useRef<QueuedGameEvents[]>([]);
-  const dieRollingRef = useRef(false);
-  const boardAnimatingRef = useRef(false);
   const pendingActionRef = useRef<string | null>(null);
   const actionCounterRef = useRef(0);
   const appActiveRef = useRef(
     AppState.currentState !== 'background' && AppState.currentState !== 'inactive'
   );
-  const playEventsRef = useRef(playEvents);
   const serverUrlRef = useRef(serverUrl);
   const socketFactoryRef = useRef(socketFactory);
-  const dieWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const boardWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const advanceQueueRef = useRef<() => void>(() => {});
 
-  useEffect(() => {
-    playEventsRef.current = playEvents;
-  }, [playEvents]);
+  const eventQueue = useRoomEventQueue(playEvents, setMatch);
+  const { clearWatchdogs, enqueueOrPlay, flushAndUnlock, isAnimating } = eventQueue;
 
   useEffect(() => {
     serverUrlRef.current = serverUrl;
     socketFactoryRef.current = socketFactory;
   }, [serverUrl, socketFactory]);
-
-  const clearWatchdogs = useCallback(() => {
-    if (dieWatchdogRef.current !== null) {
-      clearTimeout(dieWatchdogRef.current);
-      dieWatchdogRef.current = null;
-    }
-    if (boardWatchdogRef.current !== null) {
-      clearTimeout(boardWatchdogRef.current);
-      boardWatchdogRef.current = null;
-    }
-  }, []);
 
   const setPendingAction = useCallback((id: string | null) => {
     pendingActionRef.current = id;
@@ -158,100 +112,12 @@ export function useOnlineRoomController({
 
   const unlockAnimationsAndFlush = useCallback(
     (nextMatch?: MatchState | null) => {
-      clearWatchdogs();
-      queueRef.current = [];
-      dieRollingRef.current = false;
-      boardAnimatingRef.current = false;
-      setIsDieRolling(false);
-      setIsBoardAnimating(false);
-      setLastEvents([]);
+      flushAndUnlock();
       if (nextMatch !== undefined) {
         setMatch(nextMatch);
       }
     },
-    [clearWatchdogs]
-  );
-
-  const playQueuedItem = useCallback(
-    (item: QueuedGameEvents) => {
-      const hasRoll = item.events.some((event) => event.type === 'dice_rolled');
-      const hasMove = item.events.some((event) => event.type === 'pawn_moved');
-
-      setMatch(item.match);
-      setLastEvents(item.events);
-      playEventsRef.current(item.events);
-
-      if (hasRoll) {
-        dieRollingRef.current = true;
-        setIsDieRolling(true);
-        setRollNonce((nonce) => nonce + 1);
-        if (dieWatchdogRef.current !== null) {
-          clearTimeout(dieWatchdogRef.current);
-        }
-        dieWatchdogRef.current = setTimeout(() => {
-          dieWatchdogRef.current = null;
-          dieRollingRef.current = false;
-          setIsDieRolling(false);
-          advanceQueueRef.current();
-        }, DIE_WATCHDOG_MS);
-        return;
-      }
-
-      if (hasMove) {
-        boardAnimatingRef.current = true;
-        setIsBoardAnimating(true);
-        if (boardWatchdogRef.current !== null) {
-          clearTimeout(boardWatchdogRef.current);
-        }
-        boardWatchdogRef.current = setTimeout(() => {
-          boardWatchdogRef.current = null;
-          boardAnimatingRef.current = false;
-          setIsBoardAnimating(false);
-          advanceQueueRef.current();
-        }, BOARD_WATCHDOG_MS);
-      }
-    },
-    []
-  );
-
-  const advanceQueue = useCallback(() => {
-    if (dieRollingRef.current || boardAnimatingRef.current) {
-      return;
-    }
-    const next = queueRef.current.shift();
-    if (!next) {
-      return;
-    }
-    playQueuedItem(next);
-  }, [playQueuedItem]);
-
-  useEffect(() => {
-    advanceQueueRef.current = advanceQueue;
-  }, [advanceQueue]);
-
-  const handleDieAnimationEnd = useCallback(() => {
-    if (dieWatchdogRef.current !== null) {
-      clearTimeout(dieWatchdogRef.current);
-      dieWatchdogRef.current = null;
-    }
-    dieRollingRef.current = false;
-    setIsDieRolling(false);
-    advanceQueue();
-  }, [advanceQueue]);
-
-  const handleBoardAnimationStateChange = useCallback(
-    (animating: boolean) => {
-      if (!animating && boardWatchdogRef.current !== null) {
-        clearTimeout(boardWatchdogRef.current);
-        boardWatchdogRef.current = null;
-      }
-      boardAnimatingRef.current = animating;
-      setIsBoardAnimating(animating);
-      if (!animating) {
-        advanceQueue();
-      }
-    },
-    [advanceQueue]
+    [flushAndUnlock]
   );
 
   const applyRoomIfNewer = useCallback((nextRoom: RoomSnapshot) => {
@@ -265,107 +131,28 @@ export function useOnlineRoomController({
 
   const handleServerMessage = useCallback(
     (message: ServerMessage) => {
-      if (message.type === 'error') {
-        if (
-          message.clientActionId !== undefined &&
-          message.clientActionId === pendingActionRef.current
-        ) {
-          setPendingAction(null);
-        }
-        setActionError(message.message);
-        return;
-      }
-
-      if (message.type === 'room_closed') {
-        return;
-      }
-
-      if (message.type === 'room_snapshot') {
-        lastSeqRef.current = message.seq;
-        latestRoomSeqRef.current = message.room.seq;
-        roomRef.current = message.room;
-        setRoom(message.room);
-        setActionError(null);
-        setPendingAction(null);
-        unlockAnimationsAndFlush(message.match);
-        return;
-      }
-
-      if (lastSeqRef.current >= 0 && message.seq <= lastSeqRef.current) {
-        return;
-      }
-
-      if (lastSeqRef.current >= 0 && message.seq > lastSeqRef.current + 1) {
-        clientRef.current?.send({ type: 'request_sync' });
-        return;
-      }
-
-      lastSeqRef.current = message.seq;
-
-      if (message.type === 'room_updated') {
-        applyRoomIfNewer(message.room);
-        return;
-      }
-
-      if (message.type === 'player_presence') {
-        const current = roomRef.current;
-        if (current) {
-          const updated: RoomSnapshot = {
-            ...current,
-            seq: message.seq,
-            seats: current.seats.map((seat) =>
-              seat.playerId === message.playerId
-                ? {
-                    ...seat,
-                    connected: message.connected,
-                    botTakeover: message.botTakeover,
-                    graceDeadlineMs: message.graceDeadlineMs,
-                  }
-                : seat
-            ),
-          };
-          applyRoomIfNewer(updated);
-        }
-        return;
-      }
-
-      if (message.type === 'match_started') {
-        applyRoomIfNewer(message.room);
-        setActionError(null);
-        setPendingAction(null);
-        unlockAnimationsAndFlush(message.match);
-        return;
-      }
-
-      if (message.type === 'game_events') {
-        if (
-          message.clientActionId !== undefined &&
-          message.clientActionId === pendingActionRef.current
-        ) {
-          setPendingAction(null);
-        }
-        setActionError(null);
-        applyRoomIfNewer(message.room);
-
-        const item: QueuedGameEvents = {
-          seq: message.seq,
-          events: message.events,
-          match: message.match,
-          room: message.room,
-        };
-
-        if (!dieRollingRef.current && !boardAnimatingRef.current && queueRef.current.length === 0) {
-          playQueuedItem(item);
-          return;
-        }
-
-        queueRef.current.push(item);
-        if (queueRef.current.length > MAX_EVENT_QUEUE) {
-          unlockAnimationsAndFlush(message.match);
-        }
-      }
+      dispatchServerMessage(
+        {
+          lastSeqRef,
+          roomRef,
+          pendingActionRef,
+          requestSync: () => clientRef.current?.send({ type: 'request_sync' }),
+          applyRoomIfNewer,
+          setRoomDirect: (nextRoom) => {
+            latestRoomSeqRef.current = nextRoom.seq;
+            roomRef.current = nextRoom;
+            setRoom(nextRoom);
+          },
+          setMatch,
+          setActionError,
+          setPendingAction,
+          unlockAnimationsAndFlush,
+          enqueueOrPlay,
+        },
+        message
+      );
     },
-    [applyRoomIfNewer, playQueuedItem, setPendingAction, unlockAnimationsAndFlush]
+    [applyRoomIfNewer, enqueueOrPlay, setPendingAction, unlockAnimationsAndFlush]
   );
 
   // Hydrate saved session matching this room code and connect the socket.
@@ -416,7 +203,7 @@ export function useOnlineRoomController({
             }
             unlockAnimationsAndFlush();
             setPendingAction(null);
-            setTerminalError(terminalMessage(event));
+            setTerminalError(formatTerminalRoomMessage(event));
             void clearRoomSession().catch(() => {});
           },
         });
@@ -509,8 +296,7 @@ export function useOnlineRoomController({
       match?.phase !== 'awaiting_roll' ||
       connectionStatus !== 'connected' ||
       pendingActionRef.current !== null ||
-      dieRollingRef.current ||
-      boardAnimatingRef.current
+      isAnimating()
     ) {
       return;
     }
@@ -522,7 +308,7 @@ export function useOnlineRoomController({
     if (!sent) {
       setPendingAction(null);
     }
-  }, [connectionStatus, isFocused, isMyTurn, match?.phase, setPendingAction]);
+  }, [connectionStatus, isAnimating, isFocused, isMyTurn, match?.phase, setPendingAction]);
 
   const selectPawn = useCallback(
     (pawnId: string) => {
@@ -532,8 +318,7 @@ export function useOnlineRoomController({
         match?.phase !== 'awaiting_move' ||
         connectionStatus !== 'connected' ||
         pendingActionRef.current !== null ||
-        dieRollingRef.current ||
-        boardAnimatingRef.current
+        isAnimating()
       ) {
         return;
       }
@@ -547,7 +332,7 @@ export function useOnlineRoomController({
         setPendingAction(null);
       }
     },
-    [connectionStatus, isFocused, isMyTurn, match?.phase, setPendingAction]
+    [connectionStatus, isAnimating, isFocused, isMyTurn, match?.phase, setPendingAction]
   );
 
   const leaveRoom = useCallback(async () => {
@@ -566,19 +351,19 @@ export function useOnlineRoomController({
     connectionStatus !== 'connected' ||
     terminalError !== null ||
     pendingActionId !== null ||
-    isDieRolling ||
-    isBoardAnimating;
+    eventQueue.isDieRolling ||
+    eventQueue.isBoardAnimating;
 
   return {
     hydrated,
     session,
     room,
     match,
-    lastEvents,
+    lastEvents: eventQueue.lastEvents,
     connectionStatus,
-    isDieRolling,
-    isBoardAnimating,
-    rollNonce,
+    isDieRolling: eventQueue.isDieRolling,
+    isBoardAnimating: eventQueue.isBoardAnimating,
+    rollNonce: eventQueue.rollNonce,
     activePlayer,
     localSeat,
     isMyTurn,
@@ -591,7 +376,7 @@ export function useOnlineRoomController({
     roll,
     selectPawn,
     leaveRoom,
-    handleDieAnimationEnd,
-    handleBoardAnimationStateChange,
+    handleDieAnimationEnd: eventQueue.handleDieAnimationEnd,
+    handleBoardAnimationStateChange: eventQueue.handleBoardAnimationStateChange,
   };
 }

@@ -2,7 +2,7 @@
 
 Format: 6
 Kind: feature
-Approved: pending
+Approved: 2026-12-28 all
 Depends on: P06
 Touches: src/engine/, src/protocol/, server/src/, src/state/, src/feedback/, src/components/match/, src/screens/
 Read: engine R3 R7 R10 R11, rooms R1 R6 R7 R9, match R1 R7 R8 R9, D002, I01, I02
@@ -43,7 +43,7 @@ engine R3 R7 R10, rooms R7, match R7 R8, and board R8 keep holding.
 | Skip consequence | Social only (normal capture bonus roll) | Extra board penalty | Preserves D002 seam and Classic rules |
 
 ## Tasks
-- [ ] P07-T01 Split server DO handlers and online event queue
+- [x] P07-T01 Split server DO handlers and online event queue
   Done when: `server/src/room-handlers.ts` and `src/state/room-event-queue.ts` are extracted with no behavior change, both parent files are <400 lines, and Jest + `workerd` tests pass.
 - [ ] P07-T02 Add Truth-or-Dare variant, deck, and registry in engine
   Done when: C1–C3 hold with Jest tests (capture trigger, CPU skip, multi-capture, deterministic draw, validation, JSON round-trip, Classic regression, I01).

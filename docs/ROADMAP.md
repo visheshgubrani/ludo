@@ -36,7 +36,7 @@ Exit result: pending
 
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
-| P07 | Truth-or-Dare capture variant and prompt UI | planned | [plan](plans/P07-truth-or-dare-variant.md) |
+| P07 | Truth-or-Dare capture variant and prompt UI | approved | [plan](plans/P07-truth-or-dare-variant.md) |
 
 ## To check
 - [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
