@@ -28,6 +28,7 @@ Exit result: pending
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
 | P05 | Online room server on Cloudflare Durable Objects | done | [plan](plans/P05-online-room-server.md) |
+| P06 | Online room lobby, sync and reconnect UI | planned | [plan](plans/P06-online-room-ui.md) |
 
 ### Milestone 3: Interchangeable Game Variants (Truth or Dare)
 Exit: Select Truth-or-Dare in local and online setup, trigger and resolve a capture challenge prompt on capture, and continue without regressing Classic Ludo tests.
@@ -41,7 +42,6 @@ Exit result: pending
 - [ ] P05: run `pnpm --filter ludo-server dev` with two WS clients and test <60 s and >60 s disconnects → rolls sync, <60 s restores seat, >60 s triggers CPU takeover
 
 ## Next
-- **Online room lobby, sync and reconnect UI (M2):** Create/Join room by 6-char code + nickname, ready states, synced remote dice/move animations, and reconnect recovery banner. Risk: desynced animation queues after rapid reconnects.
 - **Truth-or-Dare capture variant and prompt UI (M3):** Pluggable capture-challenge `VariantRules`, built-in Truth/Dare deck, prompt modal/sheet, and synced room resolution. Risk: prompt abandonment or timeout in online rooms.
 
 ## Backlog
