@@ -52,7 +52,7 @@ Screen (`src/screens/home/index.tsx`): 2P Pass-and-Play (`red` vs `yellow`) wire
   Done when: C6 and C8 hold with tests for tumble trigger, face settle, disabled/in-flight guard, accent color, and reduced motion.
 - [x] P03-T05 Add expo-audio sound FX and haptics feedback
   Done when: C7 holds with `expo-audio` installed, WAVs in `assets/sounds/`, zero mic/background permissions in `app.json`, event tests, mute, and silent fallback.
-- [ ] P03-T06 Wire playable tabletop board into HomeScreen
+- [x] P03-T06 Wire playable tabletop board into HomeScreen
   Done when: C6, C9, and engine R1/R3/R5/R7/R10 hold; inline `DieFace` deleted, restored `awaiting_move` highlights legal pawns, double-taps ignored cleanly without `act()` warnings, and `pnpm check:full` passes.
 
 ## Acceptance
@@ -64,3 +64,7 @@ Manual:
 - Play a 2P match on mid-range Android (roll, deploy, hop, stack, capture, mute, force-close mid-hop) → 60 fps motion, crisp audio/haptics, accurate resume.
 
 ## Log
+
+### Ready for review · 2026-12-28
+Full check (`pnpm check:full`) → pass (lint, typecheck, 10 suites / 129 tests, zero console errors, Android Hermes export 4.4MB with 5 WAVs).
+Phase diff: `PawnToken.tsx` (419 lines, `PawnToken` 308) holds one cohesive pawn animation state machine (hop/deploy/return/pulse); `HomeScreen` (210) wires board, die, storage, and feedback; `LudoBoard` (182) plans move/capture sequences; `BoardGridInner` (167) is declarative SVG; `TactileDie` (149) and `createMatchFeedback` (102) each own one concern.
