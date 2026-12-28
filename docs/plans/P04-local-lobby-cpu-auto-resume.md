@@ -42,7 +42,7 @@ Routes (`src/app/_layout.tsx`, `src/app/index.tsx`, `src/app/match.tsx` (new), `
 ## Tasks
 - [x] P04-T01 Add deterministic CPU move heuristic in engine
   Done when: C1 and engine R1 hold with unit tests for all priority tiers, threat escape, deterministic ties, and `null` on non-move phases.
-- [ ] P04-T02 Add persisted settings storage and SettingsProvider
+- [x] P04-T02 Add persisted settings storage and SettingsProvider
   Done when: C2 holds with unit tests for round-trip, corrupted/partial JSON fallback, and storage error recovery; mounted in `_layout.tsx`.
 - [ ] P04-T03 Build local match controller with CPU loop and AppState recovery
   Done when: C5, C6, and engine R3/R9/R10 hold with fake-timer tests for Human vs CPU turns, bonus rolls, input lockouts, background mid-animation recovery, blur pause, and unmount cleanup.

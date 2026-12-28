@@ -63,6 +63,31 @@ describe('match storage', () => {
     await expect(loadMatchSnapshot()).resolves.toBeNull();
   });
 
+  it('serializes save and clear writes so a slow save cannot overwrite a later clear', async () => {
+    const state = createSmokeMatch(77);
+    let resolveFirstWrite: (() => void) | undefined;
+    const originalSetItem = AsyncStorage.setItem.bind(AsyncStorage);
+    const setItemSpy = jest.spyOn(AsyncStorage, 'setItem').mockImplementationOnce(
+      (key, value) =>
+        new Promise<void>((resolve) => {
+          resolveFirstWrite = () => {
+            void originalSetItem(key, value).then(resolve);
+          };
+        })
+    );
+
+    const savePromise = saveMatchSnapshot(state);
+    const clearPromise = clearMatchSnapshot();
+
+    // Let the microtask queue reach setItem before resolving the slow save.
+    await Promise.resolve();
+    resolveFirstWrite?.();
+    await Promise.all([savePromise, clearPromise]);
+
+    await expect(loadMatchSnapshot()).resolves.toBeNull();
+    setItemSpy.mockRestore();
+  });
+
   it.each([
     ['corrupted json', '{broken-json'],
     ['primitive value', '42'],

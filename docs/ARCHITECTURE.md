@@ -34,7 +34,8 @@ Imports flow: `src/app/` → `src/screens/` → `src/engine/`, `src/storage/`, `
 | `src/components/` | Tactile SVG board, animated pawns, and tumbling die UI |
 | `src/feedback/` | Pooled `expo-audio` sound FX and `expo-haptics` wrapper |
 | `src/engine/` | Pure TypeScript Classic Ludo rules, deterministic RNG, VariantRules seam, and snapshot validator |
-| `src/storage/` | AsyncStorage match snapshot persistence and boundary validation |
+| `src/state/` | Local match controller, CPU loop, AppState recovery, and settings context |
+| `src/storage/` | AsyncStorage match snapshot and settings persistence with boundary validation |
 | `src/theme/` | Tactile tabletop color, spacing, radius, and shadow tokens |
 
 ## Invariants
