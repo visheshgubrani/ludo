@@ -54,6 +54,18 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Tap Roll to start')).toBeOnTheScreen();
   });
 
+  it('recovers cleanly to a fresh match when stored data is an earlier skeleton snapshot', async () => {
+    await AsyncStorage.setItem(
+      MATCH_STORAGE_KEY,
+      JSON.stringify({ seed: 1, rngState: 2, turnCount: 3, lastRoll: 4 })
+    );
+
+    await render(<HomeScreen />);
+
+    expect(await screen.findByText('Turns: 0')).toBeOnTheScreen();
+    expect(screen.getByText('Tap Roll to start')).toBeOnTheScreen();
+  });
+
   it('resets state and clears stored snapshot on Reset', async () => {
     const user = userEvent.setup();
     await render(<HomeScreen />);

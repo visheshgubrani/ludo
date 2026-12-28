@@ -12,7 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Rect } from 'react-native-svg';
 
-import { type MatchState, createMatch, rollDice } from '@/engine/match';
+import { type MatchState, applyMove, createMatch, getLegalMoves, rollDice } from '@/engine';
 import {
   clearMatchSnapshot,
   loadMatchSnapshot,
@@ -22,6 +22,16 @@ import { colors, radii, shadows, spacing } from '@/theme/tokens';
 
 const INITIAL_SEED = 20261228;
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+
+function createInitialMatch(): MatchState {
+  return createMatch({
+    seed: INITIAL_SEED,
+    players: [
+      { id: 'p1', name: 'Player 1', color: 'red', kind: 'human' },
+      { id: 'p2', name: 'Player 2', color: 'yellow', kind: 'cpu' },
+    ],
+  });
+}
 
 const PIP_COORDS: Record<number, readonly (readonly [number, number])[]> = {
   1: [[50, 50]],
@@ -85,7 +95,7 @@ function DieFace({ value }: { value: number | null }) {
 }
 
 export function HomeScreen() {
-  const [match, setMatch] = useState<MatchState>(() => createMatch(INITIAL_SEED));
+  const [match, setMatch] = useState<MatchState>(createInitialMatch);
   const matchRef = useRef<MatchState>(match);
   const [hydrated, setHydrated] = useState(false);
 
@@ -123,7 +133,21 @@ export function HomeScreen() {
     if (!hydrated) {
       return;
     }
-    const next = rollDice(matchRef.current);
+    const base = matchRef.current.phase === 'finished' ? createInitialMatch() : matchRef.current;
+    const rolled = rollDice(base);
+    if (!rolled.ok) {
+      return;
+    }
+    let next = rolled.state;
+    if (next.phase === 'awaiting_move') {
+      const [firstMove] = getLegalMoves(next);
+      if (firstMove) {
+        const moved = applyMove(next, firstMove.pawnId);
+        if (moved.ok) {
+          next = moved.state;
+        }
+      }
+    }
     matchRef.current = next;
     setMatch(next);
     void saveMatchSnapshot(next).catch(() => {});
@@ -151,7 +175,7 @@ export function HomeScreen() {
     if (!hydrated) {
       return;
     }
-    const fresh = createMatch(INITIAL_SEED);
+    const fresh = createInitialMatch();
     matchRef.current = fresh;
     setMatch(fresh);
     void clearMatchSnapshot().catch(() => {});

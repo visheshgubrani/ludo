@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { type MatchState, isMatchState } from '@/engine/match';
+import { type MatchState, isMatchState } from '@/engine';
 
 export const MATCH_STORAGE_KEY = 'ludo:active-match:v1';
 

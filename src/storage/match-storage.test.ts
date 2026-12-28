@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { createMatch, rollDice } from '@/engine/match';
+import { applyMove, createMatch, getLegalMoves, rollDice } from '@/engine';
 
 import {
   MATCH_STORAGE_KEY,
@@ -8,6 +8,16 @@ import {
   loadMatchSnapshot,
   saveMatchSnapshot,
 } from './match-storage';
+
+function createSmokeMatch(seed: number) {
+  return createMatch({
+    seed,
+    players: [
+      { id: 'p1', name: 'Player 1', color: 'red', kind: 'human' },
+      { id: 'p2', name: 'Player 2', color: 'yellow', kind: 'cpu' },
+    ],
+  });
+}
 
 describe('match storage', () => {
   beforeEach(async () => {
@@ -18,16 +28,36 @@ describe('match storage', () => {
     await expect(loadMatchSnapshot()).resolves.toBeNull();
   });
 
-  it('saves and loads a match snapshot round-trip', async () => {
-    const rolled = rollDice(createMatch(99));
-    await saveMatchSnapshot(rolled);
+  it('saves and loads a full match snapshot round-trip', async () => {
+    let state = createSmokeMatch(99);
+    const rolled = rollDice(state);
+    expect(rolled.ok).toBe(true);
+    if (!rolled.ok) {
+      return;
+    }
+    state = rolled.state;
+    const moves = getLegalMoves(state);
+    if (moves.length > 0) {
+      const moved = applyMove(state, moves[0].pawnId);
+      expect(moved.ok).toBe(true);
+      if (moved.ok) {
+        state = moved.state;
+      }
+    }
+
+    await saveMatchSnapshot(state);
 
     const loaded = await loadMatchSnapshot();
-    expect(loaded).toEqual(rolled);
+    expect(loaded).toEqual(state);
   });
 
   it('clears a stored snapshot', async () => {
-    await saveMatchSnapshot(rollDice(createMatch(5)));
+    const rolled = rollDice(createSmokeMatch(5));
+    expect(rolled.ok).toBe(true);
+    if (!rolled.ok) {
+      return;
+    }
+    await saveMatchSnapshot(rolled.state);
     await clearMatchSnapshot();
 
     await expect(loadMatchSnapshot()).resolves.toBeNull();
@@ -37,8 +67,9 @@ describe('match storage', () => {
     ['corrupted json', '{broken-json'],
     ['primitive value', '42'],
     ['missing fields', JSON.stringify({ seed: 1 })],
-    ['out-of-range roll', JSON.stringify({ seed: 1, rngState: 2, turnCount: 1, lastRoll: 99 })],
-    ['negative turnCount', JSON.stringify({ seed: 1, rngState: 2, turnCount: -3, lastRoll: 2 })],
+    ['earlier skeleton snapshot', JSON.stringify({ seed: 1, rngState: 2, turnCount: 3, lastRoll: 4 })],
+    ['out-of-range roll', JSON.stringify({ ...createSmokeMatch(1), lastRoll: 99 })],
+    ['negative turnCount', JSON.stringify({ ...createSmokeMatch(1), turnCount: -3 })],
   ])('returns null without throwing for %s', async (_label, raw) => {
     await AsyncStorage.setItem(MATCH_STORAGE_KEY, raw);
 

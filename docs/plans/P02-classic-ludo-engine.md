@@ -48,7 +48,7 @@ Callers: `src/storage/match-storage.ts` and `src/screens/home/index.tsx` move to
   Done when: C5, C6, C7, and C8 (move errors) hold with tests for safe-tile immunity, multi-pawn captures, chained bonus-roll/streak-reset edge cases, exact finish, and 2–4 player podium completion.
 - [x] P02-T04 Add VariantRules hook seam and PendingPrompt pause-resume lifecycle
   Done when: C8 (prompt errors) and C9 hold with tests for `classicVariant` and a fake capture-prompt variant verifying pause, action rejection while paused, and exact turn resume.
-- [ ] P02-T05 Validate full snapshots and switch callers from skeleton
+- [x] P02-T05 Validate full snapshots and switch callers from skeleton
   Done when: C10 and engine R1 hold, earlier skeleton snapshots fall back to `null`, `src/engine/match.ts` is deleted, storage and `HomeScreen` tests pass, and `pnpm check:full` passes.
 
 ## Acceptance
@@ -60,3 +60,8 @@ Manual:
 - Launch the app on an Android emulator or device after upgrading from a saved skeleton snapshot → recovers cleanly to a fresh match and rolls without crashing.
 
 ## Log
+
+### Ready for review · 2026-12-28
+Full check (`pnpm check:full`) → pass (lint, typecheck, 97 tests, Android Hermes export).
+Auto acceptance → pass.
+Phase diff: `src/engine/game.ts` is 537 lines of one cohesive responsibility (core Classic Ludo rules split into focused step helpers); `HomeScreen` grew 131→145 lines only to call `rollDice` and auto-pick the first legal move on the smoke screen.
