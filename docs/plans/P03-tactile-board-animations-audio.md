@@ -46,7 +46,7 @@ Screen (`src/screens/home/index.tsx`): 2P Pass-and-Play (`red` vs `yellow`) wire
   Done when: C1–C2 hold with unit tests for 52 outer tiles, 8 safe tiles, yards, home columns, finish zones, waypoints, and 2–4+ pawn offsets.
 - [x] P03-T02 Build static SVG board and glossy pawn overlay
   Done when: C2–C4 and C8 (reduced motion) hold with component tests for static board, pawn placement, legal rings, safe-tile z-order, and taps.
-- [ ] P03-T03 Add step-hop and capture burst Reanimated sequences
+- [x] P03-T03 Add step-hop and capture burst Reanimated sequences
   Done when: C4–C5, C8, and C10 (transform/opacity worklets) hold with tests for multi-step hops, deploy, multi-pawn capture + return, and reduced motion.
 - [ ] P03-T04 Build tumbling tactile die component
   Done when: C6 and C8 hold with tests for tumble trigger, face settle, disabled/in-flight guard, accent color, and reduced motion.

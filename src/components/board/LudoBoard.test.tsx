@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import * as Reanimated from 'react-native-reanimated';
 
-import { createMatch } from '@/engine';
+import { type GameEvent, YARD_PROGRESS, createMatch } from '@/engine';
 
 import * as BoardGridModule from './BoardGrid';
 import { LudoBoard } from './LudoBoard';
+import { DEPLOY_DURATION_MS, REDUCED_MOVE_DURATION_MS, STEP_DURATION_MS } from './PawnToken';
 
 function createTwoPlayerMatch() {
   return createMatch({
@@ -18,7 +19,7 @@ function createTwoPlayerMatch() {
 
 describe('LudoBoard', () => {
   beforeEach(() => {
-    jest.mocked(useReducedMotion).mockReturnValue(false);
+    jest.mocked(Reanimated.useReducedMotion).mockReturnValue(false);
   });
 
   it('renders all player pawns and shows legal-move rings only during awaiting_move', async () => {
@@ -112,7 +113,7 @@ describe('LudoBoard', () => {
   });
 
   it('ignores pawn taps when disabled and preserves legal rings under reduced motion', async () => {
-    jest.mocked(useReducedMotion).mockReturnValue(true);
+    jest.mocked(Reanimated.useReducedMotion).mockReturnValue(true);
     const initial = createTwoPlayerMatch();
     const state = {
       ...initial,
@@ -129,5 +130,189 @@ describe('LudoBoard', () => {
     expect(screen.getAllByTestId(/^legal-ring-/)).toHaveLength(4);
     fireEvent.press(screen.getByTestId(`pawn-${state.pawns[0].id}`));
     expect(onSelectPawn).not.toHaveBeenCalled();
+  });
+
+  it('animates a multi-step track hop across waypoints and notifies completion once', async () => {
+    const timingSpy = jest.spyOn(Reanimated, 'withTiming');
+    const sequenceSpy = jest.spyOn(Reanimated, 'withSequence');
+    const initial = createTwoPlayerMatch();
+    const movingPawn = initial.pawns.find((p) => p.color === 'red' && p.id.endsWith('-0'))!;
+    const movedState = {
+      ...initial,
+      turnCount: 2,
+      pawns: initial.pawns.map((p) => (p.id === movingPawn.id ? { ...p, progress: 8 } : p)),
+    };
+    const events: GameEvent[] = [
+      {
+        type: 'pawn_moved',
+        playerId: movingPawn.playerId,
+        pawnId: movingPawn.id,
+        fromProgress: 2,
+        toProgress: 8,
+      },
+    ];
+    const onAnimationStateChange = jest.fn();
+
+    await render(
+      <LudoBoard
+        state={movedState}
+        boardSize={300}
+        lastEvents={events}
+        onSelectPawn={jest.fn()}
+        onAnimationStateChange={onAnimationStateChange}
+      />
+    );
+
+    expect(sequenceSpy).toHaveBeenCalled();
+    expect(timingSpy).toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.objectContaining({ duration: STEP_DURATION_MS }),
+      expect.anything()
+    );
+    expect(onAnimationStateChange).toHaveBeenCalledWith(false);
+    expect(onAnimationStateChange).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('capture-burst-ring')).toBeNull();
+    timingSpy.mockRestore();
+    sequenceSpy.mockRestore();
+  });
+
+  it('animates a yard deploy hop with a spring settle', async () => {
+    const springSpy = jest.spyOn(Reanimated, 'withSpring');
+    const initial = createTwoPlayerMatch();
+    const movingPawn = initial.pawns.find((p) => p.color === 'red' && p.id.endsWith('-0'))!;
+    const movedState = {
+      ...initial,
+      turnCount: 1,
+      pawns: initial.pawns.map((p) => (p.id === movingPawn.id ? { ...p, progress: 0 } : p)),
+    };
+    const events: GameEvent[] = [
+      {
+        type: 'pawn_moved',
+        playerId: movingPawn.playerId,
+        pawnId: movingPawn.id,
+        fromProgress: YARD_PROGRESS,
+        toProgress: 0,
+      },
+    ];
+    const onAnimationStateChange = jest.fn();
+
+    await render(
+      <LudoBoard
+        state={movedState}
+        boardSize={300}
+        lastEvents={events}
+        onSelectPawn={jest.fn()}
+        onAnimationStateChange={onAnimationStateChange}
+      />
+    );
+
+    expect(springSpy).toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.objectContaining({ duration: DEPLOY_DURATION_MS }),
+      expect.anything()
+    );
+    expect(onAnimationStateChange).toHaveBeenCalledWith(false);
+    springSpy.mockRestore();
+  });
+
+  it('triggers a capture burst and delayed yard returns for multi-pawn captures', async () => {
+    const delaySpy = jest.spyOn(Reanimated, 'withDelay');
+    const initial = createTwoPlayerMatch();
+    const attacker = initial.pawns.find((p) => p.color === 'red' && p.id.endsWith('-0'))!;
+    const victims = initial.pawns.filter(
+      (p) => p.color === 'yellow' && (p.id.endsWith('-0') || p.id.endsWith('-1'))
+    );
+    const movedState = {
+      ...initial,
+      turnCount: 5,
+      pawns: initial.pawns.map((p) => {
+        if (p.id === attacker.id) return { ...p, progress: 6 };
+        if (victims.some((v) => v.id === p.id)) return { ...p, progress: YARD_PROGRESS };
+        return p;
+      }),
+    };
+    const events: GameEvent[] = [
+      {
+        type: 'pawn_moved',
+        playerId: attacker.playerId,
+        pawnId: attacker.id,
+        fromProgress: 2,
+        toProgress: 6,
+      },
+      ...victims.map((v) => ({
+        type: 'pawn_captured' as const,
+        attackerPlayerId: attacker.playerId,
+        attackerPawnId: attacker.id,
+        capturedPlayerId: v.playerId,
+        capturedPawnId: v.id,
+        tile: 6,
+      })),
+    ];
+    const onAnimationStateChange = jest.fn();
+
+    await render(
+      <LudoBoard
+        state={movedState}
+        boardSize={300}
+        lastEvents={events}
+        onSelectPawn={jest.fn()}
+        onAnimationStateChange={onAnimationStateChange}
+      />
+    );
+
+    expect(screen.getByTestId('capture-burst-ring')).toBeOnTheScreen();
+    expect(delaySpy).toHaveBeenCalledWith(4 * STEP_DURATION_MS, expect.anything());
+    expect(onAnimationStateChange).toHaveBeenCalledWith(false);
+    expect(onAnimationStateChange).toHaveBeenCalledTimes(1);
+    delaySpy.mockRestore();
+  });
+
+  it('uses brief direct settles without hop arcs under reduced motion', async () => {
+    jest.mocked(Reanimated.useReducedMotion).mockReturnValue(true);
+    const timingSpy = jest.spyOn(Reanimated, 'withTiming');
+    const initial = createTwoPlayerMatch();
+    const attacker = initial.pawns.find((p) => p.color === 'red' && p.id.endsWith('-0'))!;
+    const victim = initial.pawns.find((p) => p.color === 'yellow' && p.id.endsWith('-0'))!;
+    const movedState = {
+      ...initial,
+      turnCount: 3,
+      pawns: initial.pawns.map((p) => (p.id === attacker.id ? { ...p, progress: 5 } : p)),
+    };
+    const events: GameEvent[] = [
+      {
+        type: 'pawn_moved',
+        playerId: attacker.playerId,
+        pawnId: attacker.id,
+        fromProgress: 2,
+        toProgress: 5,
+      },
+      {
+        type: 'pawn_captured',
+        attackerPlayerId: attacker.playerId,
+        attackerPawnId: attacker.id,
+        capturedPlayerId: victim.playerId,
+        capturedPawnId: victim.id,
+        tile: 5,
+      },
+    ];
+    const onAnimationStateChange = jest.fn();
+
+    await render(
+      <LudoBoard
+        state={movedState}
+        boardSize={300}
+        lastEvents={events}
+        onSelectPawn={jest.fn()}
+        onAnimationStateChange={onAnimationStateChange}
+      />
+    );
+
+    expect(timingSpy).toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.objectContaining({ duration: REDUCED_MOVE_DURATION_MS }),
+      expect.anything()
+    );
+    expect(onAnimationStateChange).toHaveBeenCalledWith(false);
+    timingSpy.mockRestore();
   });
 });

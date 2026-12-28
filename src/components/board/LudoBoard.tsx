@@ -1,12 +1,30 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
-import { type GameEvent, type MatchState, getLegalMoves } from '@/engine';
+import {
+  type GameEvent,
+  type MatchState,
+  YARD_PROGRESS,
+  getLegalMoves,
+} from '@/engine';
 import { colors, radii, shadows } from '@/theme/tokens';
 
 import { BoardGrid } from './BoardGrid';
-import { BOARD_GRID_SIZE, computeBoardPawnLayouts } from './board-layout';
-import { PawnToken } from './PawnToken';
+import {
+  BOARD_GRID_SIZE,
+  OUTER_TILE_COORDS,
+  computeBoardPawnLayouts,
+  getMoveWaypoints,
+} from './board-layout';
+import { CaptureBurst } from './CaptureBurst';
+import {
+  type PawnMoveAnimation,
+  DEPLOY_DURATION_MS,
+  PawnToken,
+  REDUCED_MOVE_DURATION_MS,
+  STEP_DURATION_MS,
+} from './PawnToken';
 
 export interface LudoBoardProps {
   readonly state: MatchState;
@@ -17,12 +35,38 @@ export interface LudoBoardProps {
   readonly disabled?: boolean;
 }
 
+interface BurstSpec {
+  readonly key: number;
+  readonly x: number;
+  readonly y: number;
+  readonly delayMs: number;
+}
+
+function hashSequenceKey(seed: number, turnCount: number, moveKey: string): number {
+  let hash = (seed ^ (turnCount * 2654435761)) >>> 0;
+  for (let i = 0; i < moveKey.length; i++) {
+    hash = Math.imul(hash ^ moveKey.charCodeAt(i), 16777619) >>> 0;
+  }
+  return hash;
+}
+
 export function LudoBoard({
   state,
   boardSize,
+  lastEvents = [],
   onSelectPawn,
+  onAnimationStateChange,
   disabled = false,
 }: LudoBoardProps) {
+  const reducedMotion = useReducedMotion();
+  const activeSequenceRef = useRef<string | null>(null);
+  const completedSequenceRef = useRef<string | null>(null);
+  const onAnimationStateChangeRef = useRef(onAnimationStateChange);
+
+  useEffect(() => {
+    onAnimationStateChangeRef.current = onAnimationStateChange;
+  }, [onAnimationStateChange]);
+
   const legalPawnIds = useMemo(() => {
     if (state.phase !== 'awaiting_move') {
       return new Set<string>();
@@ -34,6 +78,111 @@ export function LudoBoard({
     () => computeBoardPawnLayouts(state, legalPawnIds),
     [state, legalPawnIds]
   );
+
+  const layoutByPawnId = useMemo(
+    () => new Map(layouts.map((layout) => [layout.pawnId, layout])),
+    [layouts]
+  );
+
+  const handleSequenceComplete = useCallback((seqId: string) => {
+    if (completedSequenceRef.current === seqId) {
+      return;
+    }
+    completedSequenceRef.current = seqId;
+    if (activeSequenceRef.current === seqId) {
+      activeSequenceRef.current = null;
+    }
+    onAnimationStateChangeRef.current?.(false);
+  }, []);
+
+  const sequencePlan = useMemo(() => {
+    const moveEvent = lastEvents.find((event) => event.type === 'pawn_moved');
+    if (!moveEvent) {
+      return null;
+    }
+    const movedLayout = layoutByPawnId.get(moveEvent.pawnId);
+    if (!movedLayout) {
+      return null;
+    }
+
+    const captures = lastEvents.filter((event) => event.type === 'pawn_captured');
+    const isDeploy = moveEvent.fromProgress === YARD_PROGRESS;
+    const waypoints = getMoveWaypoints(
+      movedLayout.color,
+      movedLayout.slotIndex,
+      moveEvent.fromProgress,
+      moveEvent.toProgress
+    );
+    const attackerDurationMs = reducedMotion
+      ? REDUCED_MOVE_DURATION_MS
+      : isDeploy
+        ? DEPLOY_DURATION_MS
+        : Math.max(1, waypoints.length) * STEP_DURATION_MS;
+
+    const seqId = `${state.seed}:${state.turnCount}:${moveEvent.pawnId}:${moveEvent.fromProgress}->${moveEvent.toProgress}:${captures.map((c) => c.capturedPawnId).join(',')}`;
+    const lastCapturePawnId =
+      captures.length > 0 ? captures[captures.length - 1].capturedPawnId : null;
+
+    const animations = new Map<string, PawnMoveAnimation>();
+    animations.set(moveEvent.pawnId, {
+      key: `${seqId}:move`,
+      waypoints,
+      kind: isDeploy ? 'deploy' : 'hop',
+      delayMs: 0,
+      seqId: lastCapturePawnId === null ? seqId : undefined,
+    });
+
+    for (const capture of captures) {
+      const capturedLayout = layoutByPawnId.get(capture.capturedPawnId);
+      if (!capturedLayout) {
+        continue;
+      }
+      animations.set(capture.capturedPawnId, {
+        key: `${seqId}:cap:${capture.capturedPawnId}`,
+        waypoints: getMoveWaypoints(
+          capturedLayout.color,
+          capturedLayout.slotIndex,
+          0,
+          YARD_PROGRESS
+        ),
+        kind: 'captured_return',
+        delayMs: attackerDurationMs,
+        seqId: capture.capturedPawnId === lastCapturePawnId ? seqId : undefined,
+      });
+    }
+
+    let burst: BurstSpec | null = null;
+    if (captures.length > 0) {
+      const tileCoord = OUTER_TILE_COORDS[captures[0].tile];
+      if (tileCoord) {
+        burst = {
+          key: hashSequenceKey(state.seed, state.turnCount, seqId),
+          x: tileCoord.x,
+          y: tileCoord.y,
+          delayMs: attackerDurationMs,
+        };
+      }
+    }
+
+    return { seqId, animations, burst };
+  }, [lastEvents, layoutByPawnId, reducedMotion, state.seed, state.turnCount]);
+
+  useEffect(() => {
+    if (!sequencePlan) {
+      if (activeSequenceRef.current !== null) {
+        activeSequenceRef.current = null;
+        onAnimationStateChangeRef.current?.(false);
+      }
+      return;
+    }
+    if (completedSequenceRef.current === sequencePlan.seqId) {
+      return;
+    }
+    if (activeSequenceRef.current !== sequencePlan.seqId) {
+      activeSequenceRef.current = sequencePlan.seqId;
+      onAnimationStateChangeRef.current?.(true);
+    }
+  }, [sequencePlan]);
 
   const cellSize = boardSize / BOARD_GRID_SIZE;
   const pawnSize = Math.max(20, Math.round(cellSize * 0.92));
@@ -58,14 +207,26 @@ export function LudoBoard({
               color={layout.color}
               centerX={layout.x * boardSize}
               centerY={layout.y * boardSize}
+              boardSize={boardSize}
               size={pawnSize}
               stackScale={layout.scale}
               zIndex={layout.zIndex}
               isSelectable={layout.isSelectable}
               disabled={disabled}
+              moveAnimation={sequencePlan?.animations.get(layout.pawnId) ?? null}
+              onMoveComplete={handleSequenceComplete}
               onPress={onSelectPawn}
             />
           ))}
+          {sequencePlan?.burst ? (
+            <CaptureBurst
+              burstKey={sequencePlan.burst.key}
+              centerX={sequencePlan.burst.x * boardSize}
+              centerY={sequencePlan.burst.y * boardSize}
+              size={cellSize * 1.15}
+              delayMs={sequencePlan.burst.delayMs}
+            />
+          ) : null}
         </View>
       </View>
     </View>
