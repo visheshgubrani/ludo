@@ -50,3 +50,7 @@ Exit result: pending
 - Extract shared `withNextRoll`/`rollExact` helpers across `src/engine/*.test.ts` (P02 review, 2026-12-28)
 - Fix overlapping `act()` console error in `src/screens/home/index.test.tsx` double-tap test (P02 review, 2026-12-28)
 - Smoke `HomeScreen` Roll no-ops on restored `awaiting_move`/`awaiting_prompt` snapshots (low, P02 review, 2026-12-28)
+- Randomize local match seed on new match/Reset/rematch in `HomeScreen` instead of hardcoded `INITIAL_SEED` (low, P03 review, 2026-12-28)
+- Delay `capture` sound/haptic cue until pawn arrival rather than tap time (low, P03 review, 2026-12-28)
+- Sequence or ignore in-flight `saveMatchSnapshot` calls that resolve after `handleReset` clears storage (low, P03 review, 2026-12-28)
+- Split `PawnToken.tsx` (419 lines) animation sequence builders before adding new pawn effects (P03 review, 2026-12-28)

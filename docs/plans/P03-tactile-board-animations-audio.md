@@ -54,6 +54,8 @@ Screen (`src/screens/home/index.tsx`): 2P Pass-and-Play (`red` vs `yellow`) wire
   Done when: C7 holds with `expo-audio` installed, WAVs in `assets/sounds/`, zero mic/background permissions in `app.json`, event tests, mute, and silent fallback.
 - [x] P03-T06 Wire playable tabletop board into HomeScreen
   Done when: C6, C9, and engine R1/R3/R5/R7/R10 hold; inline `DieFace` deleted, restored `awaiting_move` highlights legal pawns, double-taps ignored cleanly without `act()` warnings, and `pnpm check:full` passes.
+- [ ] P03-T07 Fix review findings
+  Done when: `PawnToken` completion callback is a real worklet, `LudoBoard` clears `completedSequenceRef` when `sequencePlan` is null, stacked `hitSlop` preserves ≥44pt touch target, mid-move prop updates don't strand `isBoardAnimating`, and `SAFE_STAR_TILES` derives from engine `SAFE_TILES`/`START_TILES`.
 
 ## Acceptance
 Auto:
@@ -68,3 +70,15 @@ Manual:
 ### Ready for review · 2026-12-28
 Full check (`pnpm check:full`) → pass (lint, typecheck, 10 suites / 129 tests, zero console errors, Android Hermes export 4.4MB with 5 WAVs).
 Phase diff: `PawnToken.tsx` (419 lines, `PawnToken` 308) holds one cohesive pawn animation state machine (hop/deploy/return/pulse); `HomeScreen` (210) wires board, die, storage, and feedback; `LudoBoard` (182) plans move/capture sequences; `BoardGridInner` (167) is declarative SVG; `TactileDie` (149) and `createMatchFeedback` (102) each own one concern.
+
+### Review · 2026-12-28
+By: fresh subagent
+- `src/components/board/PawnToken.tsx` `finishCallback` — non-worklet factory call/ternary passed to `withTiming`/`withSpring` skips workletization, risking UI-thread errors and locked board state — use a `'worklet'` callback directly → P03-T07
+- `src/components/board/LudoBoard.tsx` `completedSequenceRef` — never cleared when `sequencePlan` is null; Reset/rematch with identical seed and turn-1 move drops `onAnimationStateChange(false)` and locks the board — clear when `!sequencePlan` → P03-T07
+- `src/components/board/PawnToken.tsx` `hitSlop` — ignores parent `stackScale` transform, shrinking 4-pawn stack touch targets to ~34pt on 360dp phones — compute from `44 / stackScale` → P03-T07
+- `src/components/board/PawnToken.tsx` `useEffect` — mid-move prop changes (`boardSize`/`stackScale`/`reducedMotion`) cancel active animation without calling `onMoveComplete` — release completion guard safely → P03-T07
+- `src/components/board/board-layout.ts` `SAFE_STAR_TILES` — duplicates non-start tiles from engine `SAFE_TILES` — derive from `SAFE_TILES` and `START_TILES` → P03-T07
+- `src/screens/home/index.tsx` `createInitialMatch` — hardcoded seed repeats identical rolls after Reset/rematch — randomize local match seed → backlog
+- `src/feedback/sound-haptics.ts` `playEvents` — `capture` cue plays immediately on tap instead of pawn arrival — delay to impact → backlog
+- `src/screens/home/index.tsx` `handleReset` — in-flight `saveMatchSnapshot` isn't sequenced ahead of `clearMatchSnapshot` — guard with reset counter → backlog
+- `src/components/board/PawnToken.tsx` — 419 lines; consider splitting animation builders if touched again for new effects → backlog
