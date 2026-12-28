@@ -49,7 +49,7 @@ rooms R1–R10, match R2 R5 R6, board R6–R9, and storage R1 keep holding.
   Done when: `ResumeMatchCard` and `LocalSetupCard` are extracted with no behavior change, `src/screens/lobby/index.tsx` is under 300 lines, and Lobby tests pass.
 - [x] P06-T02 Add server response and message validators in protocol
   Done when: C1 holds with Jest tests for HTTP responses, every `ServerMessage` variant, invalid `MatchState`, and ESLint I02 purity.
-- [ ] P06-T03 Add room session storage and HTTP API client
+- [x] P06-T03 Add room session storage and HTTP API client
   Done when: C2 and C3 HTTP flows hold with tests for serialized storage, corrupt fallback, URL resolution, timeouts, error mapping, and zero token leaks.
 - [ ] P06-T04 Build WebSocket transport with heartbeat and reconnect
   Done when: C5 holds with fake-timer tests for `auth`, `ping`/`pong` timeout reconnect, backoff, stale sockets, and terminal closes (`room_closed`, `4001`, `4004`).
