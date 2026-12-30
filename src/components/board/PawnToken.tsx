@@ -1,39 +1,38 @@
-import { memo, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, {
-  Easing,
   cancelAnimation,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withDelay,
   withRepeat,
   withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import type { PlayerColor } from '@/engine';
-import { colors, playerPalette } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
-import type { BoardPoint } from './board-layout';
+import {
+  DEPLOY_DURATION_MS,
+  EASE_OUT,
+  type PawnMoveAnimation,
+  type PawnMoveKind,
+  REDUCED_MOVE_DURATION_MS,
+  RETURN_DURATION_MS,
+  STEP_DURATION_MS,
+  runPawnMoveAnimation,
+} from './pawn-animations';
+import { PawnGraphic } from './PawnGraphic';
 
-export const STEP_DURATION_MS = 125;
-export const DEPLOY_DURATION_MS = 220;
-export const RETURN_DURATION_MS = 260;
-export const REDUCED_MOVE_DURATION_MS = 100;
-
-export type PawnMoveKind = 'hop' | 'deploy' | 'captured_return';
-
-export interface PawnMoveAnimation {
-  readonly key: string;
-  readonly waypoints: readonly BoardPoint[];
-  readonly kind: PawnMoveKind;
-  readonly delayMs: number;
-  readonly seqId?: string;
-}
+export {
+  DEPLOY_DURATION_MS,
+  REDUCED_MOVE_DURATION_MS,
+  RETURN_DURATION_MS,
+  STEP_DURATION_MS,
+};
+export type { PawnMoveAnimation, PawnMoveKind };
 
 export interface PawnTokenProps {
   readonly pawnId: string;
@@ -50,45 +49,6 @@ export interface PawnTokenProps {
   readonly onMoveComplete?: (seqId: string) => void;
   readonly onPress: (pawnId: string) => void;
 }
-
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
-const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
-
-const PawnGraphic = memo(function PawnGraphic({
-  color,
-  size,
-}: {
-  readonly color: PlayerColor;
-  readonly size: number;
-}) {
-  const palette = playerPalette[color];
-  return (
-    <Svg width={size} height={size} viewBox="0 0 40 40" accessible={false}>
-      {/* Grounded contact shadow */}
-      <Ellipse cx={20} cy={32.5} rx={12.5} ry={4.8} fill="rgba(42, 33, 24, 0.28)" />
-      {/* Base rim */}
-      <Circle
-        cx={20}
-        cy={21.5}
-        r={13.5}
-        fill={palette.dark}
-        stroke={colors.pawnRim}
-        strokeWidth={2.4}
-      />
-      {/* Sculpted glossy dome */}
-      <Circle cx={20} cy={18.5} r={12.2} fill={palette.fill} />
-      {/* Inner recessed crown ring */}
-      <Circle cx={20} cy={17.5} r={7.2} fill={palette.dark} opacity={0.28} />
-      <Circle cx={20} cy={16.5} r={6.1} fill={palette.fill} />
-      {/* Specular gloss highlight */}
-      <Path
-        d="M 12.2 14.2 C 13.8 9.2, 20.6 7.8, 25.5 10.6 C 21.8 10.6, 16.5 12.2, 12.2 14.2 Z"
-        fill={colors.pawnGloss}
-      />
-      <Circle cx={15.6} cy={12.6} r={2.1} fill={colors.white} opacity={0.72} />
-    </Svg>
-  );
-});
 
 export function PawnToken({
   pawnId,
@@ -118,7 +78,6 @@ export function PawnToken({
   useEffect(() => {
     const targetX = centerX - size / 2;
     const targetY = centerY - size / 2;
-
     const finalSeqId = moveAnimation?.seqId;
 
     if (
@@ -127,140 +86,17 @@ export function PawnToken({
       moveAnimation.waypoints.length > 0
     ) {
       lastMoveKeyRef.current = moveAnimation.key;
-      cancelAnimation(tx);
-      cancelAnimation(ty);
-      cancelAnimation(liftY);
-      cancelAnimation(hopScale);
-
-      const notifyComplete = (finished?: boolean) => {
-        'worklet';
-        if (finished && finalSeqId && onMoveComplete) {
-          scheduleOnRN(onMoveComplete, finalSeqId);
-        }
-      };
-
-      if (reducedMotion) {
-        liftY.set(0);
-        hopScale.set(1);
-        tx.set(
-          withDelay(
-            moveAnimation.delayMs,
-            withTiming(targetX, { duration: REDUCED_MOVE_DURATION_MS, easing: EASE_OUT })
-          )
-        );
-        ty.set(
-          withDelay(
-            moveAnimation.delayMs,
-            withTiming(
-              targetY,
-              { duration: REDUCED_MOVE_DURATION_MS, easing: EASE_OUT },
-              notifyComplete
-            )
-          )
-        );
-        scale.set(withTiming(stackScale, { duration: REDUCED_MOVE_DURATION_MS, easing: EASE_OUT }));
-        return;
-      }
-
-      if (moveAnimation.kind === 'captured_return') {
-        const liftHeight = Math.round(size * 0.65);
-        tx.set(
-          withDelay(
-            moveAnimation.delayMs,
-            withTiming(targetX, { duration: RETURN_DURATION_MS, easing: EASE_OUT })
-          )
-        );
-        ty.set(
-          withDelay(
-            moveAnimation.delayMs,
-            withTiming(targetY, { duration: RETURN_DURATION_MS, easing: EASE_OUT }, notifyComplete)
-          )
-        );
-        liftY.set(
-          withDelay(
-            moveAnimation.delayMs,
-            withSequence(
-              withTiming(-liftHeight, { duration: RETURN_DURATION_MS * 0.45, easing: EASE_OUT }),
-              withTiming(0, { duration: RETURN_DURATION_MS * 0.55, easing: EASE_OUT })
-            )
-          )
-        );
-        hopScale.set(
-          withDelay(
-            moveAnimation.delayMs,
-            withSequence(
-              withTiming(1.16, { duration: RETURN_DURATION_MS * 0.4, easing: EASE_OUT }),
-              withSpring(1, { duration: RETURN_DURATION_MS * 0.6, dampingRatio: 0.72 })
-            )
-          )
-        );
-        scale.set(
-          withDelay(
-            moveAnimation.delayMs,
-            withSpring(stackScale, { duration: RETURN_DURATION_MS, dampingRatio: 0.85 })
-          )
-        );
-        return;
-      }
-
-      if (moveAnimation.kind === 'deploy') {
-        const liftHeight = Math.round(size * 0.58);
-        tx.set(withSpring(targetX, { duration: DEPLOY_DURATION_MS, dampingRatio: 0.78 }));
-        ty.set(
-          withSpring(targetY, { duration: DEPLOY_DURATION_MS, dampingRatio: 0.78 }, notifyComplete)
-        );
-        liftY.set(
-          withSequence(
-            withTiming(-liftHeight, { duration: DEPLOY_DURATION_MS * 0.45, easing: EASE_OUT }),
-            withSpring(0, { duration: DEPLOY_DURATION_MS * 0.55, dampingRatio: 0.68 })
-          )
-        );
-        hopScale.set(
-          withSequence(
-            withTiming(1.22, { duration: DEPLOY_DURATION_MS * 0.45, easing: EASE_OUT }),
-            withSpring(1, { duration: DEPLOY_DURATION_MS * 0.55, dampingRatio: 0.7 })
-          )
-        );
-        scale.set(withSpring(stackScale, { duration: DEPLOY_DURATION_MS, dampingRatio: 0.82 }));
-        return;
-      }
-
-      // Step-by-step track / home-column hop sequence
-      const stepCount = moveAnimation.waypoints.length;
-      const stepLift = Math.round(size * 0.42);
-      const xSteps = moveAnimation.waypoints.map((wp, idx) => {
-        const destX = idx === stepCount - 1 ? targetX : wp.x * boardSize - size / 2;
-        return withTiming(destX, { duration: STEP_DURATION_MS, easing: EASE_IN_OUT });
+      runPawnMoveAnimation({
+        values: { tx, ty, liftY, scale, hopScale },
+        moveAnimation,
+        targetX,
+        targetY,
+        boardSize,
+        size,
+        stackScale,
+        reducedMotion,
+        onMoveComplete,
       });
-      const ySteps = moveAnimation.waypoints.map((wp, idx) => {
-        const destY = idx === stepCount - 1 ? targetY : wp.y * boardSize - size / 2;
-        const isLast = idx === stepCount - 1;
-        return withTiming(
-          destY,
-          { duration: STEP_DURATION_MS, easing: EASE_IN_OUT },
-          isLast ? notifyComplete : undefined
-        );
-      });
-      const liftSteps = moveAnimation.waypoints.flatMap(() => [
-        withTiming(-stepLift, { duration: STEP_DURATION_MS * 0.46, easing: EASE_OUT }),
-        withTiming(0, { duration: STEP_DURATION_MS * 0.54, easing: EASE_OUT }),
-      ]);
-      const scaleSteps = moveAnimation.waypoints.flatMap(() => [
-        withTiming(1.16, { duration: STEP_DURATION_MS * 0.46, easing: EASE_OUT }),
-        withTiming(0.96, { duration: STEP_DURATION_MS * 0.34, easing: EASE_OUT }),
-        withTiming(1, { duration: STEP_DURATION_MS * 0.2, easing: EASE_OUT }),
-      ]);
-
-      tx.set(withSequence(...xSteps));
-      ty.set(withSequence(...ySteps));
-      liftY.set(withSequence(...liftSteps));
-      hopScale.set(withSequence(...scaleSteps));
-      scale.set(
-        withDelay(
-          Math.max(0, (stepCount - 1) * STEP_DURATION_MS),
-          withSpring(stackScale, { duration: 180, dampingRatio: 0.85 })
-        )
-      );
       return;
     }
 

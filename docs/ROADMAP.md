@@ -45,6 +45,7 @@ Exit result: pending
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
 | P08 | Balanced pacing, anti-drought dice and auto-move | done | [plan](plans/P08-balanced-pacing-and-dice.md) |
+| P09 | Elevated board, corner pods, 3D pawns and tumbling die | approved | [plan](plans/P09-elevated-board-pawns-dice.md) |
 
 ## To check
 - [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
@@ -58,7 +59,6 @@ Exit result: pending
 - [ ] P08: start a Balanced 2P vs CPU match on Android → 1 pawn starts on tile 0, forced moves auto-play smoothly, zero >4-turn yard droughts
 
 ## Next
-- P09: Elevated tactile board, 4-corner player pods, sculpted 3D pin pawns with grounded shadows, and face-cycling tumbling die.
 - P10: Full-drama capture rewind with hit-stop/shake/bursts, arrival-synced audio/haptics, and animated Victory/Defeat podium with stats.
 
 ## Backlog
