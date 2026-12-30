@@ -62,3 +62,12 @@ Manual:
 ### Ready for review · 2026-12-30
 `pnpm check:full` passed (28 Jest suites / 295 tests, 6 `workerd` suites / 29 tests, Worker dry-run, Android Hermes 4.5 MB).
 Phase diff: `match-controller.ts` reshaped into `match-timers.ts` (pure move + shared forced-move hook); `createMatch` and `POST /rooms` default to `'classic'` while Lobby UI defaults to `'balanced'` with backward-compatible optional fields and SQLite column migration.
+
+### Review · 2026-12-30
+By: fresh subagent
+- `src/engine/game.ts` `getForcedMovePawnId` — redundant `deploysFromYard` branch already covered by `fromProgress` equality — harmless → backlog
+- `src/engine/game.ts` (715 lines) and `src/state/match-controller.ts` (432 lines) — grew past 400 lines after T04 — split pacing helpers and controller later → backlog
+- `server/src/room-do.ts` (400 lines) — at 400-line ceiling after adding `pacingMode` — split before next DO feature → backlog
+- `src/state/online-room-controller.test.tsx` — add explicit remote-seat, disconnect, and manual-tap cancellation cases for forced auto-move → backlog
+- `src/engine/validate.ts` & `src/protocol/server-validate.ts` — duplicate `isNonNegativeInt` — accepted to preserve I01/I02 purity boundaries → backlog
+- `docs/plans/P08-balanced-pacing-and-dice.md` — plan committed already approved instead of pending/approve split; accepted since user approved all tasks → backlog
