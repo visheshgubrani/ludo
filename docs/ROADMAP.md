@@ -81,3 +81,5 @@ Exit result: pending
 - Split `src/engine/game.ts` (715 lines), `src/state/match-controller.ts` (432 lines), and `server/src/room-do.ts` (400 lines) before adding more rules or DO handlers (P08 review, 2026-12-30)
 - Remove redundant `deploysFromYard` branch in `src/engine/game.ts` `getForcedMovePawnId` (P08 review, 2026-12-30)
 - Add explicit remote-seat, disconnect, and manual-tap cancellation cases for forced auto-move in `src/state/online-room-controller.test.tsx` (P08 review, 2026-12-30)
+- S3 Trigger `turn_forfeited` die shake on the forfeiting player's pod instead of the next player's pod after turn advance (low, P09 review, 2026-12-30)
+- Split `src/components/dice/TactileDie.tsx` (446 lines) if more die animations are added (P09 review, 2026-12-30)

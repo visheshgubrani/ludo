@@ -44,6 +44,8 @@ Existing board R1–R2, R6, R8 and match R1–R4, R6–R10 keep holding.
   Done when: C4 holds with tests for face-cycling cleanup, streak pips, forfeit shake, compact mode, and reduced motion.
 - [x] P09-T05 Build 4-corner player pods and expand board in Match and Room
   Done when: C5 holds with Jest tests, plus `pnpm check:full`, `phase_diff.py`, and `check_docs.py` pass.
+- [ ] P09-T06 Fix review findings
+  Done when: `TactileDie` avoids first-frame face leaks and mount flares, `TurnHud` is deleted with tests on `CornerPodRow`, and `LandingPreviewLayer` renders distinct cut/safe/home markers with tests.
 
 ## Acceptance
 Auto:
@@ -58,3 +60,11 @@ Manual:
 ### Ready for review · 2026-12-30
 `pnpm check:full` passed (28 Jest suites / 298 tests, 6 `workerd` suites / 29 tests, Worker dry-run, Android Hermes 4.6 MB).
 Phase diff: `PawnToken.tsx` split cleanly under 400 lines; static `BoardGrid` remains memoized; detached shadow keeps contact shadow grounded on tile during hops; corner pods reuse `TurnHud.tsx` + `CornerPlayerPod.tsx` across both `MatchScreen` and `RoomMatchView`.
+
+### Review · 2026-12-30
+By: fresh subagent
+- `src/components/match/TurnHud.tsx` `TurnHud` — no production callers remain after both screens switched to `CornerPodRow` — delete `TurnHud` and migrate its tests → P09-T06
+- `src/components/dice/TactileDie.tsx` `TactileDie` — `cycledFace` is `null` until the first 62 ms tick, leaking `value` on frame 1 of a roll, and the 6-roll flare fires on mount when resuming a `lastRoll === 6` match — track `wasRollingRef`, seed cycled face on roll start, cancel `flareOpacity`, and add tests → P09-T06
+- `src/components/board/BoardOverlays.tsx` `LandingPreviewLayer` — all four preview kinds render as plain circles instead of cut crosshair, safe shield, and gold finish star — add distinct SVG markers and test `safe`/`home` → P09-T06
+- `src/screens/match/index.tsx` / `RoomMatchView.tsx` — on `turn_forfeited`, `currentPlayerIndex` has already advanced so the forfeit shake plays on the next player's pod (low) → backlog
+- `phase_diff.py` note: plan was committed already approved and `P09-T01` touched `docs/ROADMAP.md`; `TactileDie.tsx` grew to 446 lines (single concern) and `P09-T05` title is 11 words → noted, no history rewrite
