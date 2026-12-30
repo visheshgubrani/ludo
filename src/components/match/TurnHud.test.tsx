@@ -1,10 +1,27 @@
 import { render, screen } from '@testing-library/react-native';
 
-import { FINISH_PROGRESS, createMatch } from '@/engine';
+import { FINISH_PROGRESS, type MatchPhase, type PawnState, type PlayerState, createMatch } from '@/engine';
 
-import { CornerPodRow, TurnHud } from './TurnHud';
+import { CornerPodRow, type OnlineSeatPresence } from './TurnHud';
 
-describe('TurnHud', () => {
+function renderAllCorners(props: {
+  players: readonly PlayerState[];
+  pawns: readonly PawnState[];
+  currentPlayerIndex: number;
+  rankings: readonly string[];
+  phase: MatchPhase;
+  onlineSeats?: Readonly<Record<string, OnlineSeatPresence>>;
+  dieProps?: { value: number | null; onRoll: () => void };
+}) {
+  return (
+    <>
+      <CornerPodRow colors={['green', 'yellow']} {...props} />
+      <CornerPodRow colors={['red', 'blue']} {...props} />
+    </>
+  );
+}
+
+describe('CornerPodRow', () => {
   it('renders 2 players with active indicator, CPU tag, and finished pawn progress', async () => {
     const match = createMatch({
       seed: 1,
@@ -18,13 +35,13 @@ describe('TurnHud', () => {
     );
 
     await render(
-      <TurnHud
-        players={match.players}
-        pawns={pawns}
-        currentPlayerIndex={0}
-        rankings={[]}
-        phase="awaiting_roll"
-      />
+      renderAllCorners({
+        players: match.players,
+        pawns,
+        currentPlayerIndex: 0,
+        rankings: [],
+        phase: 'awaiting_roll',
+      })
     );
 
     expect(screen.getByTestId('hud-player-p1')).toBeSelected();
@@ -48,13 +65,13 @@ describe('TurnHud', () => {
     });
 
     await render(
-      <TurnHud
-        players={match.players}
-        pawns={match.pawns}
-        currentPlayerIndex={2}
-        rankings={['p2', 'p1']}
-        phase="awaiting_roll"
-      />
+      renderAllCorners({
+        players: match.players,
+        pawns: match.pawns,
+        currentPlayerIndex: 2,
+        rankings: ['p2', 'p1'],
+        phase: 'awaiting_roll',
+      })
     );
 
     expect(screen.getByTestId('hud-player-p3')).toBeSelected();
@@ -62,13 +79,13 @@ describe('TurnHud', () => {
     expect(screen.getByText('2nd')).toBeOnTheScreen();
 
     await screen.rerender(
-      <TurnHud
-        players={match.players}
-        pawns={match.pawns}
-        currentPlayerIndex={2}
-        rankings={['p2', 'p1', 'p3', 'p4']}
-        phase="finished"
-      />
+      renderAllCorners({
+        players: match.players,
+        pawns: match.pawns,
+        currentPlayerIndex: 2,
+        rankings: ['p2', 'p1', 'p3', 'p4'],
+        phase: 'finished',
+      })
     );
 
     expect(screen.getByTestId('hud-player-p3')).not.toBeSelected();
@@ -85,18 +102,18 @@ describe('TurnHud', () => {
     });
 
     await render(
-      <TurnHud
-        players={match.players}
-        pawns={match.pawns}
-        currentPlayerIndex={0}
-        rankings={[]}
-        phase="awaiting_roll"
-        onlineSeats={{
+      renderAllCorners({
+        players: match.players,
+        pawns: match.pawns,
+        currentPlayerIndex: 0,
+        rankings: [],
+        phase: 'awaiting_roll',
+        onlineSeats: {
           p1: { isLocal: true, connected: true, botTakeover: false },
           p2: { connected: false, botTakeover: false },
           p3: { connected: false, botTakeover: true },
-        }}
-      />
+        },
+      })
     );
 
     expect(screen.getByText('You')).toBeOnTheScreen();
@@ -113,29 +130,16 @@ describe('TurnHud', () => {
         { id: 'p3', name: 'Yellow', color: 'yellow', kind: 'cpu' },
       ],
     });
-    const dieProps = { value: 4, onRoll: jest.fn() };
 
     await render(
-      <>
-        <CornerPodRow
-          colors={['green', 'yellow']}
-          players={match.players}
-          pawns={match.pawns}
-          currentPlayerIndex={1}
-          rankings={[]}
-          phase="awaiting_roll"
-          dieProps={dieProps}
-        />
-        <CornerPodRow
-          colors={['red', 'blue']}
-          players={match.players}
-          pawns={match.pawns}
-          currentPlayerIndex={1}
-          rankings={[]}
-          phase="awaiting_roll"
-          dieProps={dieProps}
-        />
-      </>
+      renderAllCorners({
+        players: match.players,
+        pawns: match.pawns,
+        currentPlayerIndex: 1,
+        rankings: [],
+        phase: 'awaiting_roll',
+        dieProps: { value: 4, onRoll: jest.fn() },
+      })
     );
 
     expect(screen.getByTestId('hud-player-p1')).toBeOnTheScreen();

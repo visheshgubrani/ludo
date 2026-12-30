@@ -101,6 +101,7 @@ function DieFaceSvg({ value, size }: { readonly value: number | null; readonly s
       {pips.map(([cx, cy]) => (
         <Circle
           key={`${cx}-${cy}`}
+          testID="die-pip"
           cx={cx}
           cy={cy}
           r={9}
@@ -125,7 +126,7 @@ export function TactileDie({
   onRollAnimationEnd,
 }: TactileDieProps) {
   const reducedMotion = useReducedMotion();
-  const [cycledFace, setCycledFace] = useState<number | null>(null);
+  const [cycledState, setCycledState] = useState<{ nonce: number; face: number } | null>(null);
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
   const rotation = useSharedValue(0);
@@ -144,16 +145,17 @@ export function TactileDie({
   }, []);
 
   const lastTriggerRef = useRef<string | null>(null);
+  const wasRollingRef = useRef(false);
 
   // Rapid face-cycling while tumbling so the authoritative engine face isn't leaked early.
   useEffect(() => {
     if (!rolling || reducedMotion) {
       return;
     }
-    let current = nextCycledFace(value ?? 1);
+    let current = ((value ?? 1) % 6) + 1;
     const intervalId = setInterval(() => {
       current = nextCycledFace(current);
-      setCycledFace(current);
+      setCycledState({ nonce: rollNonce, face: current });
     }, FACE_CYCLE_INTERVAL_MS);
     return () => {
       clearInterval(intervalId);
@@ -181,17 +183,20 @@ export function TactileDie({
 
   useEffect(() => {
     if (!rolling) {
+      const justFinishedRoll = wasRollingRef.current;
+      wasRollingRef.current = false;
       lastTriggerRef.current = null;
       cancelAnimation(translateY);
       cancelAnimation(rotation);
       cancelAnimation(scaleX);
       cancelAnimation(scaleY);
       cancelAnimation(opacity);
+      cancelAnimation(flareOpacity);
       translateY.set(0);
       rotation.set(0);
       opacity.set(1);
 
-      if (value === 6 && !reducedMotion) {
+      if (justFinishedRoll && value === 6 && !reducedMotion) {
         scaleX.set(withSequence(withTiming(1.14, { duration: 90, easing: EASE_OUT }), withSpring(1, { duration: 180, dampingRatio: 0.65 })));
         scaleY.set(withSequence(withTiming(1.14, { duration: 90, easing: EASE_OUT }), withSpring(1, { duration: 180, dampingRatio: 0.65 })));
         flareOpacity.set(withSequence(withTiming(0.95, { duration: 70, easing: EASE_OUT }), withTiming(0, { duration: 360, easing: EASE_OUT })));
@@ -203,6 +208,7 @@ export function TactileDie({
       return;
     }
 
+    wasRollingRef.current = true;
     const triggerKey = `roll:${rollNonce}`;
     if (lastTriggerRef.current === triggerKey) {
       return;
@@ -214,6 +220,7 @@ export function TactileDie({
     cancelAnimation(scaleX);
     cancelAnimation(scaleY);
     cancelAnimation(opacity);
+    cancelAnimation(flareOpacity);
     flareOpacity.set(0);
 
     const handleEnd = (finished?: boolean) => {
@@ -321,7 +328,10 @@ export function TactileDie({
   }));
 
   const isLocked = disabled || rolling;
-  const shownValue = rolling && !reducedMotion && cycledFace !== null ? cycledFace : value;
+  const activeCycledFace = cycledState?.nonce === rollNonce ? cycledState.face : null;
+  const fallbackCycledFace = ((value ?? 1) % 6) + 1;
+  const shownValue =
+    rolling && !reducedMotion ? (activeCycledFace ?? fallbackCycledFace) : value;
   const showStreak = consecutiveSixes === 1 || consecutiveSixes === 2;
   const socketSize = compact ? 54 : 86;
   const svgSize = compact ? 42 : 68;

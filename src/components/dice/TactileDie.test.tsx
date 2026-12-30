@@ -184,4 +184,43 @@ describe('TactileDie', () => {
       jest.useRealTimers();
     }
   });
+
+  it('cycles away from the authoritative face on roll start and only flares on roll settle', async () => {
+    const timingSpy = jest.spyOn(Reanimated, 'withTiming');
+    const { rerender } = await render(
+      <TactileDie
+        value={6}
+        accentColor={colors.red}
+        rolling={false}
+        rollNonce={0}
+        onRoll={jest.fn()}
+      />
+    );
+    expect(timingSpy).not.toHaveBeenCalledWith(0.95, expect.anything());
+
+    timingSpy.mockClear();
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    await rerender(
+      <TactileDie
+        value={6}
+        accentColor={colors.red}
+        rolling
+        rollNonce={1}
+        onRoll={jest.fn()}
+      />
+    );
+    // nextCycledFace(6) with random=0 picks offset 1 -> face 1, not authoritative 6.
+    expect(screen.getAllByTestId('die-pip')).toHaveLength(1);
+
+    await rerender(
+      <TactileDie
+        value={6}
+        accentColor={colors.red}
+        rolling={false}
+        rollNonce={1}
+        onRoll={jest.fn()}
+      />
+    );
+    expect(timingSpy).toHaveBeenCalledWith(0.95, expect.anything());
+  });
 });

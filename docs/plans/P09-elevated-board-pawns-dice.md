@@ -44,7 +44,7 @@ Existing board R1–R2, R6, R8 and match R1–R4, R6–R10 keep holding.
   Done when: C4 holds with tests for face-cycling cleanup, streak pips, forfeit shake, compact mode, and reduced motion.
 - [x] P09-T05 Build 4-corner player pods and expand board in Match and Room
   Done when: C5 holds with Jest tests, plus `pnpm check:full`, `phase_diff.py`, and `check_docs.py` pass.
-- [ ] P09-T06 Fix review findings
+- [x] P09-T06 Fix review findings
   Done when: `TactileDie` avoids first-frame face leaks and mount flares, `TurnHud` is deleted with tests on `CornerPodRow`, and `LandingPreviewLayer` renders distinct cut/safe/home markers with tests.
 
 ## Acceptance

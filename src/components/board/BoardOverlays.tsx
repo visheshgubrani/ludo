@@ -10,6 +10,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Circle, Line, Path, Polygon } from 'react-native-svg';
 
 import {
   type LegalMove,
@@ -103,6 +104,57 @@ interface LandingMarker {
   readonly y: number;
   readonly kind: PreviewKind;
   readonly color: PlayerColor;
+}
+
+function PreviewIcon({
+  kind,
+  size,
+  color,
+}: {
+  readonly kind: PreviewKind;
+  readonly size: number;
+  readonly color: string;
+}) {
+  if (kind === 'cut') {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24" testID="landing-preview-cut-icon">
+        <Line x1={12} y1={2} x2={12} y2={22} stroke={color} strokeWidth={2.2} strokeLinecap="round" />
+        <Line x1={2} y1={12} x2={22} y2={12} stroke={color} strokeWidth={2.2} strokeLinecap="round" />
+        <Circle cx={12} cy={12} r={5.5} fill="none" stroke={color} strokeWidth={2} />
+      </Svg>
+    );
+  }
+  if (kind === 'safe') {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24" testID="landing-preview-safe-icon">
+        <Path
+          d="M12 3 L19 6 V11.5 C19 16 15.8 19.6 12 21 C8.2 19.6 5 16 5 11.5 V6 Z"
+          fill="rgba(196, 154, 66, 0.32)"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinejoin="round"
+        />
+      </Svg>
+    );
+  }
+  if (kind === 'home') {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24" testID="landing-preview-home-icon">
+        <Polygon
+          points="12,3 14.7,8.8 21,9.5 16.3,13.8 17.6,20 12,16.8 6.4,20 7.7,13.8 3,9.5 9.3,8.8"
+          fill={colors.crownGold}
+          stroke={colors.crownGoldDark}
+          strokeWidth={1.6}
+          strokeLinejoin="round"
+        />
+      </Svg>
+    );
+  }
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" testID="landing-preview-normal-icon">
+      <Circle cx={12} cy={12} r={4.5} fill={color} />
+    </Svg>
+  );
 }
 
 export function LandingPreviewLayer({
@@ -216,11 +268,17 @@ export function LandingPreviewLayer({
                 top: marker.y * boardSize - markerSize / 2,
                 borderColor,
                 backgroundColor,
-                borderWidth: marker.kind === 'cut' ? 3 : 2,
+                borderWidth: marker.kind === 'cut' ? 2.5 : 1.5,
               },
               marker.kind === 'cut' || marker.kind === 'home' ? pulseStyle : undefined,
             ]}
-          />
+          >
+            <PreviewIcon
+              kind={marker.kind}
+              size={Math.max(10, Math.round(markerSize * 0.78))}
+              color={borderColor}
+            />
+          </Animated.View>
         );
       })}
     </View>
@@ -240,6 +298,8 @@ const styles = StyleSheet.create({
   },
   marker: {
     position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
     zIndex: 120,
   },
 });

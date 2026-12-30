@@ -481,4 +481,24 @@ describe('LudoBoard', () => {
     );
     expect(screen.queryByTestId('landing-preview-layer')).toBeNull();
   });
+
+  it('renders distinct safe shield and gold finish star landing preview markers', async () => {
+    const base = createTwoPlayerMatch();
+    // red-0 at 6 rolling 2 -> outer tile 8 (safe star).
+    // red-1 at 54 rolling 2 -> FINISH_PROGRESS (56, home).
+    const state = {
+      ...base,
+      phase: 'awaiting_move' as const,
+      lastRoll: 2,
+      pawns: base.pawns.map((pawn) => {
+        if (pawn.id === 'red-0') return { ...pawn, progress: 6 };
+        if (pawn.id === 'red-1') return { ...pawn, progress: 54 };
+        return pawn;
+      }),
+    };
+
+    await render(<LudoBoard state={state} boardSize={320} onSelectPawn={jest.fn()} />);
+    expect(screen.getByTestId('landing-preview-safe-icon')).toBeTruthy();
+    expect(screen.getByTestId('landing-preview-home-icon')).toBeTruthy();
+  });
 });

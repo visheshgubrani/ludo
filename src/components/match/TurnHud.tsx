@@ -20,17 +20,14 @@ export interface OnlineSeatPresence {
 
 export type CornerDieProps = Omit<TactileDieProps, 'accentColor' | 'compact' | 'playerName'>;
 
-export interface TurnHudProps {
+export interface CornerPodRowProps {
+  readonly colors: readonly [PlayerColor, PlayerColor];
   readonly players: readonly PlayerState[];
   readonly pawns: readonly PawnState[];
   readonly currentPlayerIndex: number;
   readonly rankings: readonly string[];
   readonly phase: MatchPhase;
   readonly onlineSeats?: Readonly<Record<string, OnlineSeatPresence>>;
-}
-
-export interface CornerPodRowProps extends TurnHudProps {
-  readonly colors: readonly [PlayerColor, PlayerColor];
   readonly dieProps?: CornerDieProps;
 }
 
@@ -90,37 +87,6 @@ export function CornerPodRow({
             statusTag={rankLabel === null ? resolveStatusTag(player, onlineSeats) : null}
             align={slotIdx === 1 ? 'right' : 'left'}
             dieProps={dieProps}
-          />
-        );
-      })}
-    </View>
-  );
-}
-
-export function TurnHud({
-  players,
-  pawns,
-  currentPlayerIndex,
-  rankings,
-  phase,
-  onlineSeats,
-}: TurnHudProps) {
-  const finishedByPlayer = getFinishedCounts(pawns);
-
-  return (
-    <View style={styles.row} testID="turn-hud">
-      {players.map((player, index) => {
-        const isActive = phase !== 'finished' && index === currentPlayerIndex;
-        const rankIndex = rankings.indexOf(player.id);
-        const rankLabel = rankIndex >= 0 ? (RANK_LABELS[rankIndex] ?? `#${rankIndex + 1}`) : null;
-        return (
-          <CornerPlayerPod
-            key={player.id}
-            player={player}
-            finishedCount={finishedByPlayer.get(player.id) ?? 0}
-            isActive={isActive}
-            rankLabel={rankLabel}
-            statusTag={rankLabel === null ? resolveStatusTag(player, onlineSeats) : null}
           />
         );
       })}
