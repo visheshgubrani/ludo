@@ -42,7 +42,7 @@ Invariants I01, I02 and existing engine/rooms/match/storage rules keep holding.
   Done when: `src/state/match-timers.ts` owns timer constants/helpers, `match-controller.ts` is <400 lines, and existing tests pass with no behavior change.
 - [x] P08-T02 Add balanced pacing, anti-drought dice, stats, and forced-move helper
   Done when: C1–C5 hold with unit/statistical/legacy-snapshot tests and I01 stays green.
-- [ ] P08-T03 Sync pacingMode through room protocol and Durable Object SQLite
+- [x] P08-T03 Sync pacingMode through room protocol and Durable Object SQLite
   Done when: C6 holds with protocol and `workerd` tests including legacy `room_meta` migration and I02 stays green.
 - [ ] P08-T04 Auto-play forced single moves and tune CPU turn delays
   Done when: C7 holds with local and online Jest tests covering auto-move, manual override, background/blur cancel, and genuine 2-choice turns.

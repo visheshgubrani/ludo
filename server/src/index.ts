@@ -97,6 +97,7 @@ async function handleCreateRoom(request: Request, env: Env): Promise<Response> {
       nickname: parsed.value.nickname,
       maxPlayers: parsed.value.maxPlayers,
       variantId: parsed.value.variantId,
+      pacingMode: parsed.value.pacingMode,
     });
 
     if (result.ok) {

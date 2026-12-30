@@ -30,6 +30,7 @@ function makeRoom(overrides: Partial<RoomSnapshot> = {}): RoomSnapshot {
     status: 'lobby',
     maxPlayers: 2,
     variantId: 'classic',
+    pacingMode: 'classic',
     hostPlayerId: 'p1',
     seats: [makeSeat()],
     seq: 1,
@@ -90,6 +91,7 @@ describe('parseRoomSessionResponse', () => {
     ['empty sessionToken', { code: 'ABCD23', playerId: 'p1', sessionToken: '', room: makeRoom() }],
     ['invalid seat color', { code: 'ABCD23', playerId: 'p1', sessionToken: 'tok', room: makeRoom({ seats: [makeSeat({ color: 'purple' as never })] }) }],
     ['invalid maxPlayers', { code: 'ABCD23', playerId: 'p1', sessionToken: 'tok', room: makeRoom({ maxPlayers: 5 as never }) }],
+    ['invalid pacingMode', { code: 'ABCD23', playerId: 'p1', sessionToken: 'tok', room: makeRoom({ pacingMode: 'turbo' as never }) }],
     ['negative seq', { code: 'ABCD23', playerId: 'p1', sessionToken: 'tok', room: makeRoom({ seq: -1 }) }],
     ['extra key', { code: 'ABCD23', playerId: 'p1', sessionToken: 'tok', room: makeRoom(), extra: 1 }],
   ])('rejects invalid room session response: %s', (_label, payload) => {

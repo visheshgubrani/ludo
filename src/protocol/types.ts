@@ -1,4 +1,4 @@
-import type { GameEvent, JsonObject, MatchState, PlayerColor } from '../engine';
+import type { GameEvent, JsonObject, MatchState, PacingMode, PlayerColor } from '../engine';
 
 export const ROOM_CODE_LENGTH = 6;
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -32,6 +32,7 @@ export interface RoomSnapshot {
   readonly status: RoomStatus;
   readonly maxPlayers: 2 | 3 | 4;
   readonly variantId: string;
+  readonly pacingMode: PacingMode;
   readonly hostPlayerId: string;
   readonly seats: readonly RoomSeat[];
   readonly seq: number;
@@ -73,6 +74,7 @@ export interface CreateRoomRequest {
   readonly nickname: string;
   readonly maxPlayers: 2 | 3 | 4;
   readonly variantId: string;
+  readonly pacingMode?: PacingMode;
 }
 
 export interface CreateRoomResponse {

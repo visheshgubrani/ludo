@@ -14,6 +14,7 @@ function makeRoomSnapshot(code = 'ABCD23'): RoomSnapshot {
     status: 'lobby',
     maxPlayers: 2,
     variantId: 'classic',
+    pacingMode: 'classic',
     hostPlayerId: 'p1',
     seq: 1,
     promptDeadlineMs: null,

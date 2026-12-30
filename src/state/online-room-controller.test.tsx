@@ -109,6 +109,7 @@ function makeRoom(status: RoomSnapshot['status'], seq: number, seats = makeSeats
     status,
     maxPlayers: 2,
     variantId: 'classic',
+    pacingMode: 'classic',
     hostPlayerId: 'p1',
     seats,
     seq,

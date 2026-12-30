@@ -110,7 +110,10 @@ export function sanitizeNickname(raw: unknown): string | null {
 export function parseCreateRoomRequest(
   payload: unknown
 ): ParseResult<CreateRoomRequest, 'INVALID_REQUEST'> {
-  if (!isPlainObject(payload) || !hasOnlyKeys(payload, ['nickname', 'maxPlayers', 'variantId'])) {
+  if (
+    !isPlainObject(payload) ||
+    !hasOnlyKeys(payload, ['nickname', 'maxPlayers', 'variantId', 'pacingMode'])
+  ) {
     return { ok: false, error: 'INVALID_REQUEST' };
   }
 
@@ -132,7 +135,15 @@ export function parseCreateRoomRequest(
     variantId = payload.variantId.trim();
   }
 
-  return { ok: true, value: { nickname, maxPlayers, variantId } };
+  let pacingMode: 'balanced' | 'classic' = 'classic';
+  if (payload.pacingMode !== undefined) {
+    if (payload.pacingMode !== 'balanced' && payload.pacingMode !== 'classic') {
+      return { ok: false, error: 'INVALID_REQUEST' };
+    }
+    pacingMode = payload.pacingMode;
+  }
+
+  return { ok: true, value: { nickname, maxPlayers, variantId, pacingMode } };
 }
 
 export function parseJoinRoomRequest(

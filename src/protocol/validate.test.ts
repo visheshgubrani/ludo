@@ -53,16 +53,21 @@ describe('room code and nickname helpers', () => {
 });
 
 describe('HTTP request validators', () => {
-  it('parses valid create room requests and defaults variantId to classic', () => {
+  it('parses valid create room requests and defaults variantId and pacingMode to classic', () => {
     expect(parseCreateRoomRequest({ nickname: '  Host  ', maxPlayers: 4 })).toEqual({
       ok: true,
-      value: { nickname: 'Host', maxPlayers: 4, variantId: 'classic' },
+      value: { nickname: 'Host', maxPlayers: 4, variantId: 'classic', pacingMode: 'classic' },
     });
     expect(
-      parseCreateRoomRequest({ nickname: 'Host', maxPlayers: 2, variantId: 'classic' })
+      parseCreateRoomRequest({
+        nickname: 'Host',
+        maxPlayers: 2,
+        variantId: 'classic',
+        pacingMode: 'balanced',
+      })
     ).toEqual({
       ok: true,
-      value: { nickname: 'Host', maxPlayers: 2, variantId: 'classic' },
+      value: { nickname: 'Host', maxPlayers: 2, variantId: 'classic', pacingMode: 'balanced' },
     });
   });
 
@@ -74,6 +79,7 @@ describe('HTTP request validators', () => {
     ['maxPlayers too high', { nickname: 'Host', maxPlayers: 5 }],
     ['non-integer maxPlayers', { nickname: 'Host', maxPlayers: 2.5 }],
     ['empty variantId', { nickname: 'Host', maxPlayers: 2, variantId: '   ' }],
+    ['invalid pacingMode', { nickname: 'Host', maxPlayers: 2, pacingMode: 'turbo' }],
     ['unknown field', { nickname: 'Host', maxPlayers: 2, extra: true }],
   ])('rejects invalid create room payload: %s', (_label, payload) => {
     const result = parseCreateRoomRequest(payload);

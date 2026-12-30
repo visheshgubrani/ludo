@@ -12,6 +12,7 @@ import {
   type GameEvent,
   type JsonObject,
   type MatchState,
+  type PacingMode,
   type PlayerColor,
   type VariantRules,
 } from '../../src/engine';
@@ -34,6 +35,7 @@ export interface RoomRecord {
   readonly status: RoomStatus;
   readonly maxPlayers: 2 | 3 | 4;
   readonly variantId: string;
+  readonly pacingMode: PacingMode;
   readonly hostPlayerId: string;
   readonly seq: number;
   readonly match: MatchState | null;
@@ -52,6 +54,7 @@ export function toRoomSnapshot(record: RoomRecord): RoomSnapshot {
     status: record.status,
     maxPlayers: record.maxPlayers,
     variantId: record.variantId,
+    pacingMode: record.pacingMode,
     hostPlayerId: record.hostPlayerId,
     seq: record.seq,
     promptDeadlineMs: record.promptDeadlineMs,
@@ -75,6 +78,7 @@ export function createRoomRecord(input: {
   hostTokenHash: string;
   maxPlayers: 2 | 3 | 4;
   variantId: string;
+  pacingMode?: PacingMode;
   nowMs: number;
 }): RoomLogicResult<{ record: RoomRecord }> {
   if (getVariantRules(input.variantId) === null) {
@@ -88,6 +92,7 @@ export function createRoomRecord(input: {
       status: 'lobby',
       maxPlayers: input.maxPlayers,
       variantId: input.variantId,
+      pacingMode: input.pacingMode ?? 'classic',
       hostPlayerId: input.hostPlayerId,
       seq: 1,
       match: null,
@@ -228,6 +233,7 @@ export function startRoomMatch(
   const match = createMatch({
     seed,
     variantId: record.variantId,
+    pacingMode: record.pacingMode,
     players: seats.map((seat) => ({
       id: seat.playerId,
       name: seat.name,

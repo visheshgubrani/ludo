@@ -173,6 +173,7 @@ export class RoomDurableObject extends DurableObject<Env> {
     nickname: string;
     maxPlayers: 2 | 3 | 4;
     variantId: string;
+    pacingMode?: 'balanced' | 'classic';
   }): Promise<CreateRoomRpcResult> {
     if (loadRoom(this.ctx.storage.sql) !== null) {
       return { ok: false, error: 'CODE_EXISTS' };
@@ -194,6 +195,7 @@ export class RoomDurableObject extends DurableObject<Env> {
       hostTokenHash,
       maxPlayers: input.maxPlayers,
       variantId: input.variantId,
+      pacingMode: input.pacingMode,
       nowMs: Date.now(),
     });
     if (!created.ok) {

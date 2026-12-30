@@ -366,7 +366,41 @@ describe('DO SQLite storage repository', () => {
       expect(migrated).not.toBeNull();
       expect(migrated!.code).toBe('MIGR23');
       expect(migrated!.seq).toBe(3);
+      expect(migrated!.pacingMode).toBe('classic');
       expect((migrated as { promptDeadlineMs?: number | null }).promptDeadlineMs).toBeNull();
     });
+  });
+
+  it('persists balanced pacingMode and deploys pawn 0 when the match starts', () => {
+    const created = createRoomRecord({
+      code: 'BAL234',
+      hostPlayerId: 'p1',
+      hostName: 'Host',
+      hostTokenHash: 'h1',
+      maxPlayers: 2,
+      variantId: 'classic',
+      pacingMode: 'balanced',
+      nowMs: 1_700_000_000_000,
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    expect(toRoomSnapshot(created.record).pacingMode).toBe('balanced');
+
+    const joined = joinRoomRecord(created.record, {
+      playerId: 'p2',
+      name: 'Guest',
+      tokenHash: 'h2',
+      nowMs: 1_700_000_000_000,
+    });
+    expect(joined.ok).toBe(true);
+    if (!joined.ok) return;
+    const ready = setSeatReady(joined.record, 'p2', true);
+    expect(ready.ok).toBe(true);
+    if (!ready.ok) return;
+    const started = startRoomMatch(ready.record, 'p1', 42, 1_700_000_000_000);
+    expect(started.ok).toBe(true);
+    if (!started.ok) return;
+    expect(started.match.pacingMode).toBe('balanced');
+    expect(started.match.pawns.filter((p) => p.progress === 0)).toHaveLength(2);
   });
 });

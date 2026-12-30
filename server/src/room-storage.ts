@@ -1,4 +1,4 @@
-import type { MatchState, PlayerColor } from '../../src/engine';
+import type { MatchState, PacingMode, PlayerColor } from '../../src/engine';
 import type { RoomStatus } from '../../src/protocol';
 import type { RoomRecord, StoredSeat } from './room-logic';
 
@@ -10,6 +10,7 @@ interface RoomMetaRow extends Record<string, SqlStorageValue> {
   status: string;
   max_players: number;
   variant_id: string;
+  pacing_mode: string;
   host_player_id: string;
   seq: number;
   match_json: string | null;
@@ -42,6 +43,7 @@ export function initRoomSchema(sql: SqlStorage): void {
       status TEXT NOT NULL,
       max_players INTEGER NOT NULL,
       variant_id TEXT NOT NULL,
+      pacing_mode TEXT NOT NULL DEFAULT 'classic',
       host_player_id TEXT NOT NULL,
       seq INTEGER NOT NULL,
       match_json TEXT,
@@ -76,6 +78,9 @@ export function initRoomSchema(sql: SqlStorage): void {
   if (!columns.includes('prompt_deadline_ms')) {
     sql.exec('ALTER TABLE room_meta ADD COLUMN prompt_deadline_ms INTEGER');
   }
+  if (!columns.includes('pacing_mode')) {
+    sql.exec("ALTER TABLE room_meta ADD COLUMN pacing_mode TEXT NOT NULL DEFAULT 'classic'");
+  }
 }
 
 export function loadRoom(sql: SqlStorage): RoomRecord | null {
@@ -105,6 +110,7 @@ export function loadRoom(sql: SqlStorage): RoomRecord | null {
     status: meta.status as RoomStatus,
     maxPlayers: meta.max_players as 2 | 3 | 4,
     variantId: meta.variant_id,
+    pacingMode: (meta.pacing_mode === 'balanced' ? 'balanced' : 'classic') as PacingMode,
     hostPlayerId: meta.host_player_id,
     seq: meta.seq,
     match: meta.match_json === null ? null : (JSON.parse(meta.match_json) as MatchState),
@@ -120,12 +126,13 @@ export function saveRoom(storage: DurableObjectStorage, record: RoomRecord): voi
   storage.transactionSync(() => {
     sql.exec(
       `INSERT OR REPLACE INTO room_meta (
-        id, code, status, max_players, variant_id, host_player_id, seq, match_json, expires_at_ms, cpu_step_at_ms, prompt_deadline_ms
-      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, code, status, max_players, variant_id, pacing_mode, host_player_id, seq, match_json, expires_at_ms, cpu_step_at_ms, prompt_deadline_ms
+      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       record.code,
       record.status,
       record.maxPlayers,
       record.variantId,
+      record.pacingMode,
       record.hostPlayerId,
       record.seq,
       record.match === null ? null : JSON.stringify(record.match),

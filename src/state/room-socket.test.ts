@@ -56,6 +56,7 @@ function makeSnapshot(seq = 1): RoomSnapshot {
     status: 'lobby',
     maxPlayers: 2,
     variantId: 'classic',
+    pacingMode: 'classic',
     hostPlayerId: 'p1',
     seq,
     promptDeadlineMs: null,

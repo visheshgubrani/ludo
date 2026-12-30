@@ -204,6 +204,7 @@ function isRoomSnapshot(value: unknown): value is RoomSnapshot {
       'status',
       'maxPlayers',
       'variantId',
+      'pacingMode',
       'hostPlayerId',
       'seats',
       'seq',
@@ -219,6 +220,7 @@ function isRoomSnapshot(value: unknown): value is RoomSnapshot {
     ROOM_STATUSES.has(value.status as RoomStatus) &&
     (value.maxPlayers === 2 || value.maxPlayers === 3 || value.maxPlayers === 4) &&
     isNonEmptyString(value.variantId) &&
+    (value.pacingMode === 'balanced' || value.pacingMode === 'classic') &&
     isNonEmptyString(value.hostPlayerId) &&
     Array.isArray(value.seats) &&
     value.seats.every(isRoomSeat) &&
