@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { type PlayerKind, SUPPORTED_VARIANTS, getDefaultSeatColors } from '@/engine';
+import { type PacingMode, type PlayerKind, SUPPORTED_VARIANTS, getDefaultSeatColors } from '@/engine';
 import { colors, playerPalette, radii, shadows, spacing } from '@/theme/tokens';
 
 export type PlayerCount = 2 | 3 | 4;
@@ -11,6 +11,16 @@ export interface SeatDraft {
 }
 
 export const PLAYER_COUNTS: readonly PlayerCount[] = [2, 3, 4];
+export const PACING_MODES: readonly { readonly id: PacingMode; readonly label: string }[] = [
+  { id: 'balanced', label: 'Balanced' },
+  { id: 'classic', label: 'Classic' },
+];
+
+export function pacingCaption(mode: PacingMode): string {
+  return mode === 'balanced'
+    ? '1 pawn out · fair anti-drought dice'
+    : 'All 4 in yard · pure 1/6 dice';
+}
 
 export function defaultSeatName(index: number, kind: PlayerKind): string {
   return kind === 'cpu' ? `CPU ${index + 1}` : `Player ${index + 1}`;
@@ -19,11 +29,13 @@ export function defaultSeatName(index: number, kind: PlayerKind): string {
 export interface LocalSetupCardProps {
   readonly playerCount: PlayerCount;
   readonly variantId: string;
+  readonly pacingMode: PacingMode;
   readonly seats: readonly SeatDraft[];
   readonly starting: boolean;
   readonly errorMessage: string | null;
   readonly onSelectCount: (count: PlayerCount) => void;
   readonly onSelectVariant: (variantId: string) => void;
+  readonly onSelectPacingMode: (mode: PacingMode) => void;
   readonly onNameChange: (index: number, value: string) => void;
   readonly onToggleKind: (index: number) => void;
   readonly onStartMatch: () => void;
@@ -32,11 +44,13 @@ export interface LocalSetupCardProps {
 export function LocalSetupCard({
   playerCount,
   variantId,
+  pacingMode,
   seats,
   starting,
   errorMessage,
   onSelectCount,
   onSelectVariant,
+  onSelectPacingMode,
   onNameChange,
   onToggleKind,
   onStartMatch,
@@ -72,6 +86,32 @@ export function LocalSetupCard({
           );
         })}
       </View>
+
+      <View style={styles.segmented} role="tablist">
+        {PACING_MODES.map((mode) => {
+          const selected = pacingMode === mode.id;
+          return (
+            <Pressable
+              key={mode.id}
+              role="button"
+              aria-label={`Local pace ${mode.label}`}
+              aria-checked={selected}
+              accessibilityState={{ checked: selected }}
+              onPress={() => onSelectPacingMode(mode.id)}
+              style={({ pressed }) => [
+                styles.segment,
+                selected && styles.segmentSelected,
+                pressed && styles.buttonPressed,
+              ]}
+            >
+              <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
+                {mode.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={styles.hintText}>{pacingCaption(pacingMode)}</Text>
 
       <View style={styles.segmented} role="tablist">
         {PLAYER_COUNTS.map((count) => {

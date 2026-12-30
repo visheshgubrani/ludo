@@ -23,6 +23,11 @@ export function ResumeMatchCard({ match, onResume, onDiscard }: ResumeMatchCardP
               <Text style={styles.variantBadgeText}>{variantLabel}</Text>
             </View>
           ) : null}
+          {match.pacingMode === 'balanced' ? (
+            <View style={styles.variantBadge} testID="resume-pace-badge">
+              <Text style={styles.variantBadgeText}>Balanced</Text>
+            </View>
+          ) : null}
         </View>
         <Text style={styles.metaText}>Turns: {match.turnCount}</Text>
       </View>

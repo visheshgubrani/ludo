@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { SUPPORTED_VARIANTS } from '@/engine';
+import { type PacingMode, SUPPORTED_VARIANTS } from '@/engine';
 import {
   MAX_NICKNAME_LENGTH,
   ROOM_CODE_LENGTH,
@@ -13,7 +13,7 @@ import { createOnlineRoom, joinOnlineRoom } from '@/state/room-api';
 import { saveRoomSession } from '@/storage/room-session-storage';
 import { colors, radii, shadows, spacing } from '@/theme/tokens';
 
-import { PLAYER_COUNTS, type PlayerCount } from './LocalSetupCard';
+import { PACING_MODES, PLAYER_COUNTS, pacingCaption, type PlayerCount } from './LocalSetupCard';
 
 export interface OnlineSetupCardProps {
   readonly onEnterRoom: (code: string) => void;
@@ -23,6 +23,7 @@ export function OnlineSetupCard({ onEnterRoom }: OnlineSetupCardProps) {
   const [nickname, setNickname] = useState('');
   const [maxPlayers, setMaxPlayers] = useState<PlayerCount>(2);
   const [variantId, setVariantId] = useState<string>('classic');
+  const [pacingMode, setPacingMode] = useState<PacingMode>('balanced');
   const [roomCode, setRoomCode] = useState('');
   const [busy, setBusy] = useState<'create' | 'join' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -42,7 +43,12 @@ export function OnlineSetupCard({ onEnterRoom }: OnlineSetupCardProps) {
     setBusy('create');
     setErrorMessage(null);
     try {
-      const result = await createOnlineRoom({ nickname: cleanNickname, maxPlayers, variantId });
+      const result = await createOnlineRoom({
+        nickname: cleanNickname,
+        maxPlayers,
+        variantId,
+        pacingMode,
+      });
       if (!result.ok) {
         setErrorMessage(result.message);
         return;
@@ -154,6 +160,32 @@ export function OnlineSetupCard({ onEnterRoom }: OnlineSetupCardProps) {
           );
         })}
       </View>
+
+      <View style={styles.segmented} role="tablist">
+        {PACING_MODES.map((mode) => {
+          const selected = pacingMode === mode.id;
+          return (
+            <Pressable
+              key={mode.id}
+              role="button"
+              aria-label={`Online pace ${mode.label}`}
+              aria-checked={selected}
+              accessibilityState={{ checked: selected }}
+              onPress={() => setPacingMode(mode.id)}
+              style={({ pressed }) => [
+                styles.segment,
+                selected && styles.segmentSelected,
+                pressed && styles.buttonPressed,
+              ]}
+            >
+              <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
+                {mode.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={styles.paceHint}>{pacingCaption(pacingMode)}</Text>
 
       <View style={styles.segmented} role="tablist">
         {PLAYER_COUNTS.map((count) => {
@@ -345,6 +377,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: colors.red,
+  },
+  paceHint: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.inkMuted,
   },
   buttonPressed: {
     transform: [{ scale: 0.97 }],

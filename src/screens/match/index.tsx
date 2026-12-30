@@ -145,13 +145,20 @@ export function MatchScreen() {
             <Text role="heading" style={styles.title}>
               Ludo
             </Text>
-            {match.variantId !== 'classic' ? (
-              <View style={styles.variantPill} testID="match-variant-badge">
-                <Text style={styles.variantPillText}>
-                  {getVariantMeta(match.variantId)?.shortName ?? match.variantId}
-                </Text>
-              </View>
-            ) : null}
+            <View style={styles.pillRow}>
+              {match.variantId !== 'classic' ? (
+                <View style={styles.variantPill} testID="match-variant-badge">
+                  <Text style={styles.variantPillText}>
+                    {getVariantMeta(match.variantId)?.shortName ?? match.variantId}
+                  </Text>
+                </View>
+              ) : null}
+              {match.pacingMode === 'balanced' ? (
+                <View style={styles.variantPill} testID="match-pace-badge">
+                  <Text style={styles.variantPillText}>Balanced</Text>
+                </View>
+              ) : null}
+            </View>
           </View>
 
           <View style={styles.headerActions}>
@@ -282,6 +289,11 @@ const styles = StyleSheet.create({
   titleBlock: {
     alignItems: 'center',
     gap: 2,
+  },
+  pillRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   title: {
     fontSize: 22,

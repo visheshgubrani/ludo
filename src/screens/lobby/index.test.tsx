@@ -260,6 +260,7 @@ describe('LobbyScreen', () => {
     const savedTod = createMatch({
       seed: 9,
       variantId: 'truth-or-dare',
+      pacingMode: 'balanced',
       players: [
         { id: 'p1', name: 'Alice', color: 'red', kind: 'human' },
         { id: 'p2', name: 'Bob', color: 'yellow', kind: 'human' },
@@ -272,11 +273,14 @@ describe('LobbyScreen', () => {
     await render(<LobbyScreen />);
 
     expect(await screen.findByTestId('resume-variant-badge')).toHaveTextContent('Truth or Dare');
+    expect(screen.getByTestId('resume-pace-badge')).toHaveTextContent('Balanced');
 
     await user.press(screen.getByRole('button', { name: 'Local variant Truth or Dare' }));
+    await user.press(screen.getByRole('button', { name: 'Local pace Classic' }));
     await user.press(screen.getByRole('button', { name: 'Start Match' }));
     const createdLocal = await loadMatchSnapshot();
     expect(createdLocal?.variantId).toBe('truth-or-dare');
+    expect(createdLocal?.pacingMode).toBe('classic');
     expect(mockReplace).toHaveBeenCalledWith('/match');
 
     await screen.unmount();
@@ -291,7 +295,7 @@ describe('LobbyScreen', () => {
           status: 'lobby',
           maxPlayers: 2,
           variantId: 'truth-or-dare',
-          pacingMode: 'classic',
+          pacingMode: 'balanced',
           hostPlayerId: 'p1',
           seq: 1,
           promptDeadlineMs: null,
@@ -309,6 +313,7 @@ describe('LobbyScreen', () => {
       nickname: 'Sam',
       maxPlayers: 2,
       variantId: 'truth-or-dare',
+      pacingMode: 'balanced',
     });
   });
 });

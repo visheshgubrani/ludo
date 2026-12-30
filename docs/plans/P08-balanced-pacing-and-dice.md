@@ -46,7 +46,7 @@ Invariants I01, I02 and existing engine/rooms/match/storage rules keep holding.
   Done when: C6 holds with protocol and `workerd` tests including legacy `room_meta` migration and I02 stays green.
 - [x] P08-T04 Auto-play forced single moves and tune CPU turn delays
   Done when: C7 holds with local and online Jest tests covering auto-move, manual override, background/blur cancel, and genuine 2-choice turns.
-- [ ] P08-T05 Add Balanced and Classic pace selector across lobby and rooms
+- [x] P08-T05 Add Balanced and Classic pace selector across lobby and rooms
   Done when: C8 holds with Jest tests, plus `pnpm check:full`, `phase_diff.py`, and `check_docs.py` pass.
 
 ## Acceptance
@@ -58,3 +58,7 @@ Manual:
 - Start a Balanced 2P vs CPU match on Android → 1 pawn starts on tile 0, forced moves auto-play smoothly, zero >4-turn yard droughts.
 
 ## Log
+
+### Ready for review · 2026-12-30
+`pnpm check:full` passed (28 Jest suites / 295 tests, 6 `workerd` suites / 29 tests, Worker dry-run, Android Hermes 4.5 MB).
+Phase diff: `match-controller.ts` reshaped into `match-timers.ts` (pure move + shared forced-move hook); `createMatch` and `POST /rooms` default to `'classic'` while Lobby UI defaults to `'balanced'` with backward-compatible optional fields and SQLite column migration.

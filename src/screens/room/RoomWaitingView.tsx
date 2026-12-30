@@ -77,10 +77,17 @@ export function RoomWaitingView({
         <Text style={styles.codeValue} testID="room-code-text">
           {room.code}
         </Text>
-        <View style={styles.variantPill} testID="waiting-variant-badge">
-          <Text style={styles.variantPillText}>
-            {getVariantMeta(room.variantId)?.name ?? room.variantId}
-          </Text>
+        <View style={styles.badgeRow}>
+          <View style={styles.variantPill} testID="waiting-variant-badge">
+            <Text style={styles.variantPillText}>
+              {getVariantMeta(room.variantId)?.name ?? room.variantId}
+            </Text>
+          </View>
+          <View style={styles.variantPill} testID="waiting-pace-badge">
+            <Text style={styles.variantPillText}>
+              {room.pacingMode === 'balanced' ? 'Balanced' : 'Classic'}
+            </Text>
+          </View>
         </View>
         <Pressable
           role="button"
@@ -274,6 +281,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     letterSpacing: 6,
     fontVariant: ['tabular-nums'],
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: spacing.xs + 2,
   },
   variantPill: {
     alignSelf: 'center',

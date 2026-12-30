@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   type MatchState,
+  type PacingMode,
   type PlayerConfig,
   type PlayerKind,
   createMatch,
@@ -60,6 +61,7 @@ export function LobbyScreen() {
   const [mode, setMode] = useState<'local' | 'online'>('local');
   const [playerCount, setPlayerCount] = useState<PlayerCount>(2);
   const [variantId, setVariantId] = useState<string>('classic');
+  const [pacingMode, setPacingMode] = useState<PacingMode>('balanced');
   const [seats, setSeats] = useState<SeatDraft[]>(createInitialSeats);
   const [starting, setStarting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -186,6 +188,7 @@ export function LobbyScreen() {
       const match = createMatch({
         seed: generateMatchSeed(),
         variantId,
+        pacingMode,
         players,
       });
       await saveMatchSnapshot(match);
@@ -272,11 +275,13 @@ export function LobbyScreen() {
           <LocalSetupCard
             playerCount={playerCount}
             variantId={variantId}
+            pacingMode={pacingMode}
             seats={seats}
             starting={starting}
             errorMessage={errorMessage}
             onSelectCount={handleSelectCount}
             onSelectVariant={setVariantId}
+            onSelectPacingMode={setPacingMode}
             onNameChange={handleNameChange}
             onToggleKind={handleToggleKind}
             onStartMatch={() => void handleStartMatch()}
