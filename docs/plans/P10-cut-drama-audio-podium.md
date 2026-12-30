@@ -40,7 +40,7 @@ Existing board R1–R5, R7 and engine/rooms/match/storage rules keep holding.
   Done when: C3 holds with fake-timer Jest tests verifying delayed capture/finish cues, per-hop cadence, and cancellation on dispose/mute.
 - [x] P10-T03 Add yard rank crowns and Victory/Defeat podium stats
   Done when: C4 holds with Jest tests, plus `pnpm check:full`, `phase_diff.py`, and `check_docs.py` pass.
-- [ ] P10-T04 Fix review findings
+- [x] P10-T04 Fix review findings
   Done when: `LudoBoard` cancels/resets `shakeX` on clear/unmount, `PodiumModal` cancels `emblemScale` on close/unmount, and `sound-haptics.test.ts` covers `dispose()` and batch-override cancellation; `pnpm check` passes.
 
 ## Acceptance

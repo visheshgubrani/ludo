@@ -202,6 +202,8 @@ export function LudoBoard({
   useEffect(() => {
     if (!sequencePlan) {
       completedSequenceRef.current = null;
+      cancelAnimation(shakeX);
+      shakeX.set(0);
       if (activeSequenceRef.current !== null) {
         activeSequenceRef.current = null;
         onAnimationStateChangeRef.current?.(false);
@@ -232,6 +234,8 @@ export function LudoBoard({
       }
     }
   }, [sequencePlan, reducedMotion, shakeX]);
+
+  useEffect(() => () => cancelAnimation(shakeX), [shakeX]);
 
   const frameShakeStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: shakeX.get() }],

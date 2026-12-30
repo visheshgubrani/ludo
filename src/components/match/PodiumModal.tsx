@@ -133,14 +133,19 @@ export function PodiumModal({
 
   useEffect(() => {
     if (!visible) {
+      cancelAnimation(emblemScale);
       emblemScale.set(0.7);
       return;
     }
     if (reducedMotion) {
+      cancelAnimation(emblemScale);
       emblemScale.set(1);
       return;
     }
     emblemScale.set(withSpring(1, { duration: 320, dampingRatio: 0.6 }));
+    return () => {
+      cancelAnimation(emblemScale);
+    };
   }, [visible, reducedMotion, emblemScale]);
 
   const emblemStyle = useAnimatedStyle(() => ({

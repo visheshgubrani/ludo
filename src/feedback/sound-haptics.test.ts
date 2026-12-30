@@ -105,11 +105,10 @@ describe('sound-haptics', () => {
     }
   });
 
-  it('cancels pending capture cues when disposed or muted before arrival', () => {
+  it('cancels pending capture cues when muted, disposed, or superseded before arrival', () => {
     jest.useFakeTimers();
     try {
-      const feedback = createMatchFeedback();
-      feedback.playEvents([
+      const captureBatch: GameEvent[] = [
         { type: 'pawn_moved', playerId: 'p1', pawnId: 'red-0', fromProgress: 0, toProgress: 4 },
         {
           type: 'pawn_captured',
@@ -119,11 +118,35 @@ describe('sound-haptics', () => {
           capturedPawnId: 'yellow-0',
           tile: 4,
         },
-      ]);
-      feedback.setSoundEnabled(false);
+      ];
+
+      // 1. Mute before arrival cancels pending cue.
+      const muted = createMatchFeedback();
+      muted.playEvents(captureBatch);
+      muted.setSoundEnabled(false);
       jest.advanceTimersByTime(600);
       expect(players[2].play).not.toHaveBeenCalled();
-      feedback.dispose();
+      expect(Haptics.impactAsync).not.toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Heavy);
+      muted.dispose();
+
+      // 2. Dispose before arrival cancels pending cue.
+      const disposed = createMatchFeedback();
+      disposed.playEvents(captureBatch);
+      disposed.dispose();
+      jest.advanceTimersByTime(600);
+      expect(players[2].play).not.toHaveBeenCalled();
+      expect(Haptics.impactAsync).not.toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Heavy);
+
+      // 3. New pawn_moved batch before arrival cancels stale capture cue.
+      const superseded = createMatchFeedback();
+      superseded.playEvents(captureBatch);
+      superseded.playEvents([
+        { type: 'pawn_moved', playerId: 'p1', pawnId: 'red-1', fromProgress: 0, toProgress: 1 },
+      ]);
+      jest.advanceTimersByTime(600);
+      expect(players[2].play).not.toHaveBeenCalled();
+      expect(Haptics.impactAsync).not.toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Heavy);
+      superseded.dispose();
     } finally {
       jest.useRealTimers();
     }
