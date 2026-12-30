@@ -36,7 +36,7 @@ Imports flow: `src/app/` → `src/screens/` → `src/components/`, `src/state/`,
 | `src/screens/match/` | Active 2–4P tabletop match screen wired to controller, HUD, and podium |
 | `src/screens/room/` | Unified online waiting room, synced match view, and reconnect/terminal banners |
 | `src/screens/settings/` | Persisted sound, haptics, and CPU speed modal |
-| `src/components/` | Tactile SVG board, animated pawns, tumbling die, Turn HUD, and Podium UI |
+| `src/components/` | Tactile SVG board, overlays, 3D pin pawns, tumbling die, corner player pods, and Podium UI |
 | `src/feedback/` | Pooled `expo-audio` sound FX and `expo-haptics` wrapper |
 | `src/engine/` | Pure TypeScript Classic Ludo rules, deterministic RNG, VariantRules seam, and snapshot validator |
 | `src/protocol/` | Pure TypeScript room/WebSocket wire types, client/server validators, and RNG-scrubbing helpers |

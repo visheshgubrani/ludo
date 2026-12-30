@@ -64,7 +64,12 @@ Phase diff: `PawnToken.tsx` split cleanly under 400 lines; static `BoardGrid` re
 ### Review · 2026-12-30
 By: fresh subagent
 - `src/components/match/TurnHud.tsx` `TurnHud` — no production callers remain after both screens switched to `CornerPodRow` — delete `TurnHud` and migrate its tests → P09-T06
-- `src/components/dice/TactileDie.tsx` `TactileDie` — `cycledFace` is `null` until the first 62 ms tick, leaking `value` on frame 1 of a roll, and the 6-roll flare fires on mount when resuming a `lastRoll === 6` match — track `wasRollingRef`, seed cycled face on roll start, cancel `flareOpacity`, and add tests → P09-T06
+- `src/components/dice/TactileDie.tsx` `TactileDie` — `cycledFace` leaked `value` on frame 1 and the 6-flare fired on mount for `lastRoll === 6` — track `wasRollingRef`, derive a non-authoritative initial face, cancel `flareOpacity`, and add tests → P09-T06
 - `src/components/board/BoardOverlays.tsx` `LandingPreviewLayer` — all four preview kinds render as plain circles instead of cut crosshair, safe shield, and gold finish star — add distinct SVG markers and test `safe`/`home` → P09-T06
 - `src/screens/match/index.tsx` / `RoomMatchView.tsx` — on `turn_forfeited`, `currentPlayerIndex` has already advanced so the forfeit shake plays on the next player's pod (low) → backlog
-- `phase_diff.py` note: plan was committed already approved and `P09-T01` touched `docs/ROADMAP.md`; `TactileDie.tsx` grew to 446 lines (single concern) and `P09-T05` title is 11 words → noted, no history rewrite
+Note (`phase_diff.py`): plan was committed already approved and `P09-T01` touched `docs/ROADMAP.md`; `TactileDie.tsx` grew to 446 lines (single concern) and `P09-T05` title is 11 words; no history rewrite.
+
+### Outcome · 2026-12-30
+Delivered: split `PawnToken` into animation/SVG/token modules, elevated static `BoardGrid` with pulsing active-yard glow and distinct landing preview markers (normal, cut crosshair, safe shield, gold finish star), sculpted 3D pin pawns with detached grounded contact shadows and squash-and-stretch hops, face-cycling `TactileDie` with 6-roll flare and triple-6 streak pips, and 2×2 corner player pods flanking an expanded board in `MatchScreen` and `RoomMatchView`.
+Specs: board R3 R4 R7 changed, match R5 R9 changed.
+Manual: 1 to check

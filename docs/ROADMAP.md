@@ -45,7 +45,7 @@ Exit result: pending
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
 | P08 | Balanced pacing, anti-drought dice and auto-move | done | [plan](plans/P08-balanced-pacing-and-dice.md) |
-| P09 | Elevated board, corner pods, 3D pawns and tumbling die | approved | [plan](plans/P09-elevated-board-pawns-dice.md) |
+| P09 | Elevated board, corner pods, 3D pawns and tumbling die | done | [plan](plans/P09-elevated-board-pawns-dice.md) |
 
 ## To check
 - [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
@@ -57,6 +57,7 @@ Exit result: pending
 - [ ] P07: local Truth-or-Dare — capture a human pawn, force-close mid-prompt, reopen, resolve → prompt restores and attacker gets bonus roll
 - [ ] P07: online Truth-or-Dare (2 devices) — trigger capture, verify actor vs spectator modal/countdown, resolve one and let another time out at 60 s → both sync cleanly
 - [ ] P08: start a Balanced 2P vs CPU match on Android → 1 pawn starts on tile 0, forced moves auto-play smoothly, zero >4-turn yard droughts
+- [ ] P09: play a Balanced 2P vs CPU and 4P match on Android → near-edge-to-edge board, corner pods align with yards, pawns cast grounded shadows, die cycles faces smoothly at 60 fps
 
 ## Next
 - P10: Full-drama capture rewind with hit-stop/shake/bursts, arrival-synced audio/haptics, and animated Victory/Defeat podium with stats.
@@ -72,10 +73,8 @@ Exit result: pending
 - Remove unused Expo starter images in `assets/images/` (`tabIcons/*`, `tutorial-web.png`, `react-logo*.png`, `expo-badge*.png`, `expo-logo.png`, `logo-glow.png`) (P01 review, 2026-12-28)
 - Extract shared `withNextRoll`/`rollExact` helpers across `src/engine/*.test.ts` (P02 review, 2026-12-28)
 - Delay `capture` sound/haptic cue until pawn arrival rather than tap time (low, P03 review, 2026-12-28)
-- Split `PawnToken.tsx` (419 lines) animation sequence builders before adding new pawn effects (P03 review, 2026-12-28)
 - S3 Surface error or keep Resume card when `clearMatchSnapshot` fails in `LobbyScreen.handleDiscardSaved` (P04 review, 2026-12-28)
 - S3 Align player-count toggle ARIA roles (`tablist` vs `radiogroup`/`radio`) in `LobbyScreen` (P04 review, 2026-12-28)
-- S3 Add explicit 3-player HUD test case in `src/components/match/TurnHud.test.tsx` (P04 review, 2026-12-28)
 - S3 Strip C1 control and bidi override chars in `src/protocol/validate.ts` `sanitizeNickname` (P05 review, 2026-12-28)
 - Split `src/components/match/ChallengePromptModal.tsx` (462 lines) before adding another variant (P07 review, 2026-12-28)
 - Split `src/engine/game.ts` (715 lines), `src/state/match-controller.ts` (432 lines), and `server/src/room-do.ts` (400 lines) before adding more rules or DO handlers (P08 review, 2026-12-30)
