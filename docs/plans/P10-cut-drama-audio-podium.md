@@ -64,4 +64,9 @@ By: fresh subagent
 - `src/components/match/PodiumModal.tsx` `useEffect` — `emblemScale` isn't cancelled on close/unmount — call `cancelAnimation` → P10-T04
 - `src/components/board/pawn-animations.ts` & `PawnToken.tsx` `RETURN_DURATION_MS` — unused constant replaced by `getCaptureRewindDurationMs` — deleted → fixed
 - `src/components/match/PodiumModal.tsx` (430 lines) — single-concern modal JSX + confetti + StyleSheet, split if adding sections → backlog
-- Process note: plan committed pre-approved and `P10-T01` edited `docs/ROADMAP.md` (already in history; noted only)
+Process note: plan committed pre-approved and `P10-T01` edited `docs/ROADMAP.md` (already in history; noted only).
+
+### Outcome · 2026-12-30
+Delivered: reverse-track capture rewind with `65 ms` hit-stop and damped board shake, dual-ring spark bursts with `"CUT!"`/`"HOME!"` callouts, arrival-synced audio/haptics with clean cancellation, live yard rank crests, and perspective-aware Victory/Defeat `PodiumModal` with confetti and stats.
+Specs: board R6, R8, R9 changed; match R5 changed.
+Manual: 1 to check (capture drama, arrival audio, and podium stats on Android).

@@ -46,7 +46,7 @@ Exit result: pending
 | --- | --- | --- | --- |
 | P08 | Balanced pacing, anti-drought dice and auto-move | done | [plan](plans/P08-balanced-pacing-and-dice.md) |
 | P09 | Elevated board, corner pods, 3D pawns and tumbling die | done | [plan](plans/P09-elevated-board-pawns-dice.md) |
-| P10 | Cut drama, arrival-synced audio and podium stats | approved | [plan](plans/P10-cut-drama-audio-podium.md) |
+| P10 | Cut drama, arrival-synced audio and podium stats | done | [plan](plans/P10-cut-drama-audio-podium.md) |
 
 ## To check
 - [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
@@ -59,6 +59,7 @@ Exit result: pending
 - [ ] P07: online Truth-or-Dare (2 devices) — trigger capture, verify actor vs spectator modal/countdown, resolve one and let another time out at 60 s → both sync cleanly
 - [ ] P08: start a Balanced 2P vs CPU match on Android → 1 pawn starts on tile 0, forced moves auto-play smoothly, zero >4-turn yard droughts
 - [ ] P09: play a Balanced 2P vs CPU and 4P match on Android → near-edge-to-edge board, corner pods align with yards, pawns cast grounded shadows, die cycles faces smoothly at 60 fps
+- [ ] P10: capture a pawn and finish a match on Android → crisp hit-stop, shake, `"CUT!"`/`"HOME!"` bursts, fast track rewind, arrival-synced crunch/haptic, live yard rank crests, and animated Victory/Defeat podium with stats
 
 ## Next
 - None queued beyond P10; pick next from Backlog.
@@ -73,7 +74,6 @@ Exit result: pending
 ### Cleanup
 - Remove unused Expo starter images in `assets/images/` (`tabIcons/*`, `tutorial-web.png`, `react-logo*.png`, `expo-badge*.png`, `expo-logo.png`, `logo-glow.png`) (P01 review, 2026-12-28)
 - Extract shared `withNextRoll`/`rollExact` helpers across `src/engine/*.test.ts` (P02 review, 2026-12-28)
-- Delay `capture` sound/haptic cue until pawn arrival rather than tap time (low, P03 review, 2026-12-28)
 - S3 Surface error or keep Resume card when `clearMatchSnapshot` fails in `LobbyScreen.handleDiscardSaved` (P04 review, 2026-12-28)
 - S3 Align player-count toggle ARIA roles (`tablist` vs `radiogroup`/`radio`) in `LobbyScreen` (P04 review, 2026-12-28)
 - S3 Strip C1 control and bidi override chars in `src/protocol/validate.ts` `sanitizeNickname` (P05 review, 2026-12-28)
@@ -83,3 +83,4 @@ Exit result: pending
 - Add explicit remote-seat, disconnect, and manual-tap cancellation cases for forced auto-move in `src/state/online-room-controller.test.tsx` (P08 review, 2026-12-30)
 - S3 Trigger `turn_forfeited` die shake on the forfeiting player's pod instead of the next player's pod after turn advance (low, P09 review, 2026-12-30)
 - Split `src/components/dice/TactileDie.tsx` (446 lines) if more die animations are added (P09 review, 2026-12-30)
+- Split `src/components/match/PodiumModal.tsx` (435 lines) if more podium sections are added (P10 review, 2026-12-30)
