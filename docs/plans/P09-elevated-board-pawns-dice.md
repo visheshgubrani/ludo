@@ -36,7 +36,7 @@ Existing board R1–R2, R6, R8 and match R1–R4, R6–R10 keep holding.
 ## Tasks
 - [x] P09-T01 Split PawnToken into pawn-animations, PawnGraphic, and PawnToken
   Done when: C1 holds, all files <400 lines, and existing board tests pass unchanged.
-- [ ] P09-T02 Elevate board SVG, add active-yard glow and landing previews
+- [x] P09-T02 Elevate board SVG, add active-yard glow and landing previews
   Done when: C2 holds with board tests verifying preview markers (normal, cut, safe, finish) and active-yard glow.
 - [ ] P09-T03 Sculpt 3D pin pawns with detached grounded shadows and hops
   Done when: C3 holds with tests for detached shadow, `STEP_DURATION_MS = 100`, reduced motion, and stacked `hitSlop`.

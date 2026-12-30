@@ -1,0 +1,245 @@
+import { useEffect, useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+
+import {
+  type LegalMove,
+  type MatchState,
+  type PlayerColor,
+  FINISH_PROGRESS,
+  getOuterTile,
+  isSafeTile,
+} from '@/engine';
+import { colors, playerPalette } from '@/theme/tokens';
+
+import { BOARD_GRID_SIZE, getPawnBasePosition } from './board-layout';
+
+const YARD_ORIGIN_MAP: Readonly<Record<PlayerColor, { readonly col: number; readonly row: number }>> = {
+  red: { col: 0, row: 9 },
+  green: { col: 0, row: 0 },
+  yellow: { col: 9, row: 0 },
+  blue: { col: 9, row: 9 },
+};
+
+const EASE_IN_OUT = Easing.bezier(0.45, 0, 0.55, 1);
+
+export function ActiveYardGlow({
+  color,
+  boardSize,
+  active,
+}: {
+  readonly color: PlayerColor;
+  readonly boardSize: number;
+  readonly active: boolean;
+}) {
+  const reducedMotion = useReducedMotion();
+  const pulse = useSharedValue(active ? 0.8 : 0);
+
+  useEffect(() => {
+    cancelAnimation(pulse);
+    if (!active) {
+      pulse.set(0);
+      return;
+    }
+    if (reducedMotion) {
+      pulse.set(0.85);
+      return;
+    }
+    pulse.set(
+      withRepeat(
+        withSequence(
+          withTiming(1, { duration: 700, easing: EASE_IN_OUT }),
+          withTiming(0.42, { duration: 700, easing: EASE_IN_OUT })
+        ),
+        -1,
+        false
+      )
+    );
+    return () => cancelAnimation(pulse);
+  }, [active, reducedMotion, pulse]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: pulse.get(),
+  }));
+
+  const cellSize = boardSize / BOARD_GRID_SIZE;
+  const origin = YARD_ORIGIN_MAP[color];
+  const palette = playerPalette[color];
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      testID={`active-yard-glow-${color}`}
+      style={[
+        styles.yardGlow,
+        {
+          left: origin.col * cellSize,
+          top: origin.row * cellSize,
+          width: 6 * cellSize,
+          height: 6 * cellSize,
+          borderColor: colors.white,
+          shadowColor: palette.fill,
+        },
+        animatedStyle,
+      ]}
+    />
+  );
+}
+
+type PreviewKind = 'normal' | 'cut' | 'safe' | 'home';
+
+interface LandingMarker {
+  readonly key: string;
+  readonly x: number;
+  readonly y: number;
+  readonly kind: PreviewKind;
+  readonly color: PlayerColor;
+}
+
+export function LandingPreviewLayer({
+  state,
+  legalMoves,
+  boardSize,
+  visible,
+}: {
+  readonly state: MatchState;
+  readonly legalMoves: readonly LegalMove[];
+  readonly boardSize: number;
+  readonly visible: boolean;
+}) {
+  const reducedMotion = useReducedMotion();
+  const pulse = useSharedValue(1);
+
+  const markers = useMemo<readonly LandingMarker[]>(() => {
+    if (!visible || state.phase !== 'awaiting_move' || legalMoves.length < 2) {
+      return [];
+    }
+    const activePlayer = state.players[state.currentPlayerIndex];
+    if (!activePlayer) return [];
+
+    const seen = new Set<string>();
+    const result: LandingMarker[] = [];
+
+    for (const move of legalMoves) {
+      const point = getPawnBasePosition(activePlayer.color, 0, move.toProgress);
+      const key = `${move.toProgress}:${point.x.toFixed(3)}:${point.y.toFixed(3)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      let kind: PreviewKind = 'normal';
+      if (move.toProgress === FINISH_PROGRESS) {
+        kind = 'home';
+      } else if (move.targetOuterTile !== null) {
+        const safe = isSafeTile(move.targetOuterTile);
+        const hasOpponent =
+          !safe &&
+          state.pawns.some(
+            (pawn) =>
+              pawn.playerId !== activePlayer.id &&
+              getOuterTile(pawn.color, pawn.progress) === move.targetOuterTile
+          );
+        kind = hasOpponent ? 'cut' : safe ? 'safe' : 'normal';
+      }
+
+      result.push({ key, x: point.x, y: point.y, kind, color: activePlayer.color });
+    }
+    return result;
+  }, [visible, state, legalMoves]);
+
+  useEffect(() => {
+    cancelAnimation(pulse);
+    if (markers.length === 0 || reducedMotion) {
+      pulse.set(1);
+      return;
+    }
+    pulse.set(
+      withRepeat(
+        withSequence(
+          withTiming(1.18, { duration: 480, easing: EASE_IN_OUT }),
+          withTiming(0.92, { duration: 480, easing: EASE_IN_OUT })
+        ),
+        -1,
+        false
+      )
+    );
+    return () => cancelAnimation(pulse);
+  }, [markers.length, reducedMotion, pulse]);
+
+  const pulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulse.get() }],
+  }));
+
+  if (markers.length === 0) return null;
+
+  const cellSize = boardSize / BOARD_GRID_SIZE;
+  const markerSize = Math.max(12, Math.round(cellSize * 0.62));
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" testID="landing-preview-layer">
+      {markers.map((marker) => {
+        const borderColor =
+          marker.kind === 'cut'
+            ? colors.cutTarget
+            : marker.kind === 'home'
+              ? colors.crownGold
+              : marker.kind === 'safe'
+                ? colors.safeStar
+                : playerPalette[marker.color].dark;
+        const backgroundColor =
+          marker.kind === 'cut'
+            ? 'rgba(229, 57, 53, 0.24)'
+            : marker.kind === 'home'
+              ? 'rgba(245, 197, 66, 0.34)'
+              : marker.kind === 'safe'
+                ? 'rgba(196, 154, 66, 0.22)'
+                : 'rgba(255, 255, 255, 0.45)';
+        return (
+          <Animated.View
+            key={marker.key}
+            testID={`landing-preview-${marker.kind}`}
+            style={[
+              styles.marker,
+              {
+                width: markerSize,
+                height: markerSize,
+                borderRadius: markerSize / 2,
+                left: marker.x * boardSize - markerSize / 2,
+                top: marker.y * boardSize - markerSize / 2,
+                borderColor,
+                backgroundColor,
+                borderWidth: marker.kind === 'cut' ? 3 : 2,
+              },
+              marker.kind === 'cut' || marker.kind === 'home' ? pulseStyle : undefined,
+            ]}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  yardGlow: {
+    position: 'absolute',
+    borderWidth: 3.5,
+    borderRadius: 4,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.7,
+    shadowRadius: 8,
+    elevation: 4,
+    zIndex: 5,
+  },
+  marker: {
+    position: 'absolute',
+    zIndex: 120,
+  },
+});

@@ -448,4 +448,34 @@ describe('LudoBoard', () => {
     springSpy.mockRestore();
     timingSpy.mockRestore();
   });
+
+  it('renders active-yard glow and landing preview markers (normal and cut) when >= 2 moves exist', async () => {
+    const base = createTwoPlayerMatch();
+    // red-0 at 25 rolling 2 lands on outer tile 27 (yellow-0 at progress 1 -> cut!).
+    // red-1 at 5 rolling 2 lands on outer tile 7 (normal).
+    const state = {
+      ...base,
+      phase: 'awaiting_move' as const,
+      lastRoll: 2,
+      pawns: base.pawns.map((pawn) => {
+        if (pawn.id === 'red-0') return { ...pawn, progress: 25 };
+        if (pawn.id === 'red-1') return { ...pawn, progress: 5 };
+        if (pawn.id === 'yellow-0') return { ...pawn, progress: 1 };
+        return pawn;
+      }),
+    };
+
+    const { rerender } = await render(
+      <LudoBoard state={state} boardSize={320} onSelectPawn={jest.fn()} />
+    );
+    expect(screen.getByTestId('active-yard-glow-red')).toBeTruthy();
+    expect(screen.getByTestId('landing-preview-layer')).toBeTruthy();
+    expect(screen.getByTestId('landing-preview-cut')).toBeTruthy();
+    expect(screen.getByTestId('landing-preview-normal')).toBeTruthy();
+
+    await rerender(
+      <LudoBoard state={state} boardSize={320} disabled onSelectPawn={jest.fn()} />
+    );
+    expect(screen.queryByTestId('landing-preview-layer')).toBeNull();
+  });
 });

@@ -11,6 +11,7 @@ import {
 import { colors, radii, shadows } from '@/theme/tokens';
 
 import { BoardGrid } from './BoardGrid';
+import { ActiveYardGlow, LandingPreviewLayer } from './BoardOverlays';
 import {
   BOARD_GRID_SIZE,
   OUTER_TILE_COORDS,
@@ -67,12 +68,17 @@ export function LudoBoard({
     onAnimationStateChangeRef.current = onAnimationStateChange;
   }, [onAnimationStateChange]);
 
-  const legalPawnIds = useMemo(() => {
-    if (state.phase !== 'awaiting_move') {
-      return new Set<string>();
-    }
-    return new Set(getLegalMoves(state).map((move) => move.pawnId));
-  }, [state]);
+  const legalMoves = useMemo(
+    () => (state.phase === 'awaiting_move' ? getLegalMoves(state) : []),
+    [state]
+  );
+
+  const legalPawnIds = useMemo(
+    () => new Set(legalMoves.map((move) => move.pawnId)),
+    [legalMoves]
+  );
+
+  const activePlayer = state.players[state.currentPlayerIndex] ?? state.players[0];
 
   const layouts = useMemo(
     () => computeBoardPawnLayouts(state, legalPawnIds),
@@ -200,6 +206,17 @@ export function LudoBoard({
         ]}
       >
         <BoardGrid size={boardSize} />
+        <ActiveYardGlow
+          color={activePlayer.color}
+          boardSize={boardSize}
+          active={state.phase !== 'finished'}
+        />
+        <LandingPreviewLayer
+          state={state}
+          legalMoves={legalMoves}
+          boardSize={boardSize}
+          visible={!disabled && state.phase === 'awaiting_move'}
+        />
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           {layouts.map((layout) => (
             <PawnToken
@@ -236,12 +253,13 @@ export function LudoBoard({
 
 const styles = StyleSheet.create({
   frame: {
-    padding: 8,
-    borderRadius: radii.md + 4,
+    padding: 6,
+    borderRadius: radii.md + 3,
     backgroundColor: colors.boardFrame,
     borderWidth: 2,
     borderColor: colors.boardFrameDark,
-    borderBottomWidth: 6,
+    borderTopColor: colors.boardFrameLight,
+    borderBottomWidth: 5,
     alignSelf: 'center',
   },
   surface: {
