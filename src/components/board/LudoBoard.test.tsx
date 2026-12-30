@@ -478,9 +478,15 @@ describe('LudoBoard', () => {
     expect(screen.getByTestId('landing-preview-normal')).toBeTruthy();
 
     await rerender(
-      <LudoBoard state={state} boardSize={320} disabled onSelectPawn={jest.fn()} />
+      <LudoBoard
+        state={{ ...state, rankings: ['p2'] }}
+        boardSize={320}
+        disabled
+        onSelectPawn={jest.fn()}
+      />
     );
     expect(screen.queryByTestId('landing-preview-layer')).toBeNull();
+    expect(screen.getByTestId('yard-rank-yellow')).toHaveTextContent('1st');
   });
 
   it('renders distinct safe shield and gold finish star landing preview markers', async () => {

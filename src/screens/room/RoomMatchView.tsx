@@ -229,6 +229,8 @@ export function RoomMatchView({
         players={match.players}
         rankings={match.rankings}
         turnCount={match.turnCount}
+        localPlayerId={localPlayerId}
+        statsByPlayer={match.statsByPlayer}
         onBackToLobby={onLeave}
       />
 

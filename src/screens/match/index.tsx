@@ -245,6 +245,7 @@ export function MatchScreen() {
         players={match.players}
         rankings={match.rankings}
         turnCount={match.turnCount}
+        statsByPlayer={match.statsByPlayer}
         onPlayAgain={rematch}
         onBackToLobby={() => {
           void handlePodiumLobby();

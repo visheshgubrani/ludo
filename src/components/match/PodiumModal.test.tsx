@@ -79,4 +79,45 @@ describe('PodiumModal', () => {
     await user.press(screen.getByRole('button', { name: 'Back to Lobby' }));
     expect(onBackToLobby).toHaveBeenCalledTimes(1);
   });
+
+  it('shows perspective-aware Victory with confetti/stats and Defeat when local player loses', async () => {
+    const statsByPlayer = {
+      p1: { rolls: 18, sixes: 4, captures: 3, timesCaptured: 1, pawnsFinished: 4 },
+      p2: { rolls: 17, sixes: 2, captures: 1, timesCaptured: 3, pawnsFinished: 1 },
+    };
+    const soloPlayers: readonly PlayerState[] = [
+      { id: 'p1', name: 'Alice', color: 'red', kind: 'human' },
+      { id: 'p2', name: 'Bot', color: 'yellow', kind: 'cpu' },
+    ];
+
+    const { rerender } = await render(
+      <PodiumModal
+        visible
+        players={soloPlayers}
+        rankings={['p1', 'p2']}
+        turnCount={35}
+        statsByPlayer={statsByPlayer}
+        onBackToLobby={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText('Victory!')).toBeOnTheScreen();
+    expect(screen.getByTestId('podium-confetti')).toBeOnTheScreen();
+    expect(screen.getByTestId('podium-highlight-pill')).toHaveTextContent('Most Cuts: Alice (3)');
+    expect(screen.getByText('3 cuts · 4 sixes')).toBeOnTheScreen();
+
+    await rerender(
+      <PodiumModal
+        visible
+        players={soloPlayers}
+        rankings={['p2', 'p1']}
+        turnCount={35}
+        statsByPlayer={statsByPlayer}
+        onBackToLobby={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText('Defeat · 2nd Place')).toBeOnTheScreen();
+    expect(screen.queryByTestId('podium-confetti')).toBeNull();
+  });
 });

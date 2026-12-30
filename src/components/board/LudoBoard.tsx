@@ -29,7 +29,7 @@ import {
   getCaptureRewindWaypoints,
   getMoveWaypoints,
 } from './board-layout';
-import { ActiveYardGlow, LandingPreviewLayer } from './BoardOverlays';
+import { ActiveYardGlow, LandingPreviewLayer, YardRankCrests } from './BoardOverlays';
 import { type BurstKind, CaptureBurst } from './CaptureBurst';
 import {
   type PawnMoveAnimation,
@@ -259,6 +259,11 @@ export function LudoBoard({
           color={activePlayer.color}
           boardSize={boardSize}
           active={state.phase !== 'finished'}
+        />
+        <YardRankCrests
+          players={state.players}
+          rankings={state.rankings}
+          boardSize={boardSize}
         />
         <LandingPreviewLayer
           state={state}

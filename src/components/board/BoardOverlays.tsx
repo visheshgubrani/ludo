@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -285,6 +285,51 @@ export function LandingPreviewLayer({
   );
 }
 
+const YARD_RANK_LABELS = ['1st', '2nd', '3rd', '4th'] as const;
+
+export function YardRankCrests({
+  players,
+  rankings,
+  boardSize,
+}: {
+  readonly players: MatchState['players'];
+  readonly rankings: readonly string[];
+  readonly boardSize: number;
+}) {
+  if (rankings.length === 0) return null;
+  const cellSize = boardSize / BOARD_GRID_SIZE;
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" testID="yard-rank-crests">
+      {rankings.map((playerId, index) => {
+        const player = players.find((entry) => entry.id === playerId);
+        if (!player) return null;
+        const origin = YARD_ORIGIN_MAP[player.color];
+        const palette = playerPalette[player.color];
+        const label = YARD_RANK_LABELS[index] ?? `#${index + 1}`;
+        const crestColor =
+          index === 0 ? colors.crownGold : index === 1 ? '#C7CCD1' : index === 2 ? '#CD8B5A' : palette.dark;
+        return (
+          <View
+            key={playerId}
+            testID={`yard-rank-${player.color}`}
+            style={[
+              styles.rankCrest,
+              {
+                left: (origin.col + 3) * cellSize - 26,
+                top: (origin.row + 3) * cellSize - 15,
+                backgroundColor: crestColor,
+              },
+            ]}
+          >
+            <Text style={styles.rankCrestText}>{label}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   yardGlow: {
     position: 'absolute',
@@ -301,5 +346,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 120,
+  },
+  rankCrest: {
+    position: 'absolute',
+    width: 52,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 2,
+    borderColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 600,
+    shadowColor: colors.ink,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  rankCrestText: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: colors.ink,
   },
 });

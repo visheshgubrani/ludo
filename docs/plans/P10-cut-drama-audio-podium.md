@@ -38,7 +38,7 @@ Existing board R1–R5, R7 and engine/rooms/match/storage rules keep holding.
   Done when: C1–C2 hold with unit/board tests for reverse waypoints, hit-stop/duration math, capture/home bursts, and reduced motion.
 - [x] P10-T02 Sync audio and haptics to pawn arrival
   Done when: C3 holds with fake-timer Jest tests verifying delayed capture/finish cues, per-hop cadence, and cancellation on dispose/mute.
-- [ ] P10-T03 Add yard rank crowns and Victory/Defeat podium stats
+- [x] P10-T03 Add yard rank crowns and Victory/Defeat podium stats
   Done when: C4 holds with Jest tests, plus `pnpm check:full`, `phase_diff.py`, and `check_docs.py` pass.
 
 ## Acceptance
@@ -50,3 +50,7 @@ Manual:
 - Capture a pawn and finish a match on Android → crisp hit-stop, shake, `"CUT!"` burst, fast track rewind, arrival-synced crunch/haptic, and animated Victory/Defeat podium with stats.
 
 ## Log
+
+### Ready for review · 2026-12-30
+`pnpm check:full` passed (28 Jest suites / 303 tests, 6 `workerd` suites / 29 tests, Worker dry-run, Android Hermes 4.6 MB).
+Phase diff: reverse-track capture rewind uses clamped `260–480 ms` with `65 ms` hit-stop; audio/haptics are timer-scheduled in `sound-haptics.ts` with clean teardown; `PodiumModal` frames perspective-aware Victory/Defeat with confetti gated on `reducedMotion` and per-player match stats.

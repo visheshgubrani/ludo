@@ -302,7 +302,7 @@ describe('RoomScreen', () => {
       });
     });
 
-    expect(await screen.findByText('Alice Wins!')).toBeOnTheScreen();
+    expect(await screen.findByText('Victory!')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Play Again' })).toBeNull();
     await user.press(screen.getByRole('button', { name: 'Back to Lobby' }));
     expect(await loadRoomSession()).toBeNull();
