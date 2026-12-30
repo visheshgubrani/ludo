@@ -78,7 +78,11 @@ export function useOnlineRoomController({
 }: UseOnlineRoomControllerOptions): OnlineRoomController {
   const { settings } = useSettings();
   const reducedMotion = useReducedMotion();
-  const playEvents = useMatchFeedback(settings.soundEnabled, settings.hapticsEnabled);
+  const playEvents = useMatchFeedback(
+    settings.soundEnabled,
+    settings.hapticsEnabled,
+    reducedMotion
+  );
   const normalizedCode = normalizeRoomCode(code);
 
   const [hydrated, setHydrated] = useState(false);

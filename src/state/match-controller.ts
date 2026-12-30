@@ -79,7 +79,11 @@ export function useMatchController({
 }: UseMatchControllerOptions): MatchController {
   const { settings } = useSettings();
   const reducedMotion = useReducedMotion();
-  const playEvents = useMatchFeedback(settings.soundEnabled, settings.hapticsEnabled);
+  const playEvents = useMatchFeedback(
+    settings.soundEnabled,
+    settings.hapticsEnabled,
+    reducedMotion
+  );
   const {
     clearCpuTimer,
     scheduleCpuTimer,

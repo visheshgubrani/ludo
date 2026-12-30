@@ -57,39 +57,76 @@ describe('sound-haptics', () => {
     }
   });
 
-  it('maps engine events to SFX clips and matching haptic calls', () => {
-    const feedback = createMatchFeedback();
-    const events: GameEvent[] = [
-      { type: 'dice_rolled', playerId: 'p1', value: 6 },
-      { type: 'pawn_moved', playerId: 'p1', pawnId: 'red-0', fromProgress: 0, toProgress: 6 },
-      {
-        type: 'pawn_captured',
-        attackerPlayerId: 'p1',
-        attackerPawnId: 'red-0',
-        capturedPlayerId: 'p2',
-        capturedPawnId: 'yellow-0',
-        tile: 6,
-      },
-      { type: 'player_finished', playerId: 'p1', rank: 1 },
-      { type: 'turn_skipped', playerId: 'p2', reason: 'no_legal_moves' },
-    ];
+  it('maps engine events to SFX clips with arrival-synced capture/finish cues and per-hop ticks', () => {
+    jest.useFakeTimers();
+    try {
+      const feedback = createMatchFeedback();
+      const events: GameEvent[] = [
+        { type: 'dice_rolled', playerId: 'p1', value: 6 },
+        { type: 'pawn_moved', playerId: 'p1', pawnId: 'red-0', fromProgress: 0, toProgress: 4 },
+        {
+          type: 'pawn_captured',
+          attackerPlayerId: 'p1',
+          attackerPawnId: 'red-0',
+          capturedPlayerId: 'p2',
+          capturedPawnId: 'yellow-0',
+          tile: 4,
+        },
+        { type: 'player_finished', playerId: 'p1', rank: 1 },
+        { type: 'turn_skipped', playerId: 'p2', reason: 'no_legal_moves' },
+      ];
 
-    feedback.playEvents(events);
+      feedback.playEvents(events);
 
-    expect(players[0].seekTo).toHaveBeenCalledWith(0);
-    expect(players[0].play).toHaveBeenCalledTimes(1);
-    expect(players[1].play).toHaveBeenCalledTimes(1);
-    expect(players[2].play).toHaveBeenCalledTimes(1);
-    expect(players[3].play).toHaveBeenCalledTimes(1);
-    expect(players[4].play).toHaveBeenCalledTimes(1);
+      // Immediate cues at tap time: roll, first hop, skip. Capture & finish wait for arrival!
+      expect(players[0].seekTo).toHaveBeenCalledWith(0);
+      expect(players[0].play).toHaveBeenCalledTimes(1);
+      expect(players[1].play).toHaveBeenCalledTimes(1);
+      expect(players[2].play).not.toHaveBeenCalled();
+      expect(players[3].play).not.toHaveBeenCalled();
+      expect(players[4].play).toHaveBeenCalledTimes(1);
 
-    expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
-    expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Medium);
-    expect(Haptics.notificationAsync).toHaveBeenCalledWith(
-      Haptics.NotificationFeedbackType.Success
-    );
-    expect(Haptics.selectionAsync).toHaveBeenCalled();
-    feedback.dispose();
+      expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
+      expect(Haptics.impactAsync).not.toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Heavy);
+
+      // Advance past all 4 hop ticks (4 * 100 ms = 400 ms).
+      jest.advanceTimersByTime(400);
+      expect(players[1].play).toHaveBeenCalledTimes(4);
+      expect(players[2].play).toHaveBeenCalledTimes(1);
+      expect(players[3].play).toHaveBeenCalledTimes(1);
+      expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Heavy);
+      expect(Haptics.notificationAsync).toHaveBeenCalledWith(
+        Haptics.NotificationFeedbackType.Success
+      );
+      expect(Haptics.selectionAsync).toHaveBeenCalled();
+      feedback.dispose();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('cancels pending capture cues when disposed or muted before arrival', () => {
+    jest.useFakeTimers();
+    try {
+      const feedback = createMatchFeedback();
+      feedback.playEvents([
+        { type: 'pawn_moved', playerId: 'p1', pawnId: 'red-0', fromProgress: 0, toProgress: 4 },
+        {
+          type: 'pawn_captured',
+          attackerPlayerId: 'p1',
+          attackerPawnId: 'red-0',
+          capturedPlayerId: 'p2',
+          capturedPawnId: 'yellow-0',
+          tile: 4,
+        },
+      ]);
+      feedback.setSoundEnabled(false);
+      jest.advanceTimersByTime(600);
+      expect(players[2].play).not.toHaveBeenCalled();
+      feedback.dispose();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('honors live soundEnabled and hapticsEnabled toggles', () => {

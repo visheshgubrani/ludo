@@ -36,7 +36,7 @@ Existing board R1–R5, R7 and engine/rooms/match/storage rules keep holding.
 ## Tasks
 - [x] P10-T01 Add capture rewind, hit-stop, shake, and bursts
   Done when: C1–C2 hold with unit/board tests for reverse waypoints, hit-stop/duration math, capture/home bursts, and reduced motion.
-- [ ] P10-T02 Sync audio and haptics to pawn arrival
+- [x] P10-T02 Sync audio and haptics to pawn arrival
   Done when: C3 holds with fake-timer Jest tests verifying delayed capture/finish cues, per-hop cadence, and cancellation on dispose/mute.
 - [ ] P10-T03 Add yard rank crowns and Victory/Defeat podium stats
   Done when: C4 holds with Jest tests, plus `pnpm check:full`, `phase_diff.py`, and `check_docs.py` pass.

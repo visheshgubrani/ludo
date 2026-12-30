@@ -2,17 +2,26 @@ import { type AudioPlayer, type AudioSource, createAudioPlayer, setAudioModeAsyn
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef } from 'react';
 
-import type { GameEvent } from '@/engine';
+import { type GameEvent, YARD_PROGRESS } from '@/engine';
 
 export type SoundEffect = 'roll' | 'hop' | 'capture' | 'finish' | 'skip';
+
+const DEFAULT_STEP_MS = 100;
+const DEFAULT_DEPLOY_MS = 200;
+const DEFAULT_REDUCED_MS = 90;
+
+export interface PlayEventsOptions {
+  readonly reducedMotion?: boolean;
+}
 
 export interface MatchFeedbackOptions {
   readonly soundEnabled?: boolean;
   readonly hapticsEnabled?: boolean;
+  readonly reducedMotion?: boolean;
 }
 
 export interface MatchFeedback {
-  readonly playEvents: (events: readonly GameEvent[]) => void;
+  readonly playEvents: (events: readonly GameEvent[], options?: PlayEventsOptions) => void;
   readonly setSoundEnabled: (enabled: boolean) => void;
   readonly setHapticsEnabled: (enabled: boolean) => void;
   readonly dispose: () => void;
@@ -39,7 +48,9 @@ function safeRunPromise(fn: () => Promise<unknown>): void {
 export function createMatchFeedback(options: MatchFeedbackOptions = {}): MatchFeedback {
   let soundEnabled = options.soundEnabled ?? true;
   let hapticsEnabled = options.hapticsEnabled ?? true;
+  let defaultReducedMotion = options.reducedMotion ?? false;
   let disposed = false;
+  const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
 
   safeRunPromise(() =>
     setAudioModeAsync({
@@ -55,6 +66,27 @@ export function createMatchFeedback(options: MatchFeedbackOptions = {}): MatchFe
     } catch {
       // Leave missing slot empty so remaining cues continue to work.
     }
+  }
+
+  function clearPendingTimers(): void {
+    for (const timer of pendingTimers) {
+      clearTimeout(timer);
+    }
+    pendingTimers.clear();
+  }
+
+  function scheduleCue(delayMs: number, fn: () => void): void {
+    if (delayMs <= 0) {
+      fn();
+      return;
+    }
+    const timer = setTimeout(() => {
+      pendingTimers.delete(timer);
+      if (!disposed) {
+        fn();
+      }
+    }, delayMs);
+    pendingTimers.add(timer);
   }
 
   function playSound(key: SoundEffect): void {
@@ -83,25 +115,63 @@ export function createMatchFeedback(options: MatchFeedbackOptions = {}): MatchFe
     safeRunPromise(action);
   }
 
-  function playEvents(events: readonly GameEvent[]): void {
+  function playEvents(events: readonly GameEvent[], playOptions?: PlayEventsOptions): void {
+    if (disposed) {
+      return;
+    }
+    // Cancel stale move/capture cues from any previous batch before scheduling the new one.
+    if (events.some((event) => event.type === 'pawn_moved')) {
+      clearPendingTimers();
+    }
+
+    const reducedMotion = playOptions?.reducedMotion ?? defaultReducedMotion;
+    const moveEvent = events.find((event) => event.type === 'pawn_moved');
+    const isDeploy = moveEvent?.fromProgress === YARD_PROGRESS;
+    const steps = moveEvent
+      ? isDeploy
+        ? 1
+        : Math.max(1, moveEvent.toProgress - moveEvent.fromProgress)
+      : 0;
+    const arrivalDelayMs = moveEvent
+      ? reducedMotion
+        ? DEFAULT_REDUCED_MS
+        : isDeploy
+          ? DEFAULT_DEPLOY_MS
+          : steps * DEFAULT_STEP_MS
+      : 0;
+
     for (const event of events) {
       switch (event.type) {
         case 'dice_rolled':
           playSound('roll');
           triggerHaptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
           break;
-        case 'pawn_moved':
-          playSound('hop');
-          triggerHaptic(() => Haptics.selectionAsync());
+        case 'pawn_moved': {
+          const tickCount = reducedMotion || isDeploy ? 1 : Math.min(6, steps);
+          for (let i = 0; i < tickCount; i += 1) {
+            scheduleCue(i * DEFAULT_STEP_MS, () => {
+              playSound('hop');
+              if (i === 0) {
+                triggerHaptic(() => Haptics.selectionAsync());
+              }
+            });
+          }
           break;
+        }
         case 'pawn_captured':
-          playSound('capture');
-          triggerHaptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
+          scheduleCue(arrivalDelayMs, () => {
+            playSound('capture');
+            triggerHaptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy));
+          });
           break;
         case 'player_finished':
         case 'match_finished':
-          playSound('finish');
-          triggerHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+          scheduleCue(arrivalDelayMs, () => {
+            playSound('finish');
+            triggerHaptic(() =>
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+            );
+          });
           break;
         case 'turn_skipped':
         case 'turn_forfeited':
@@ -109,7 +179,11 @@ export function createMatchFeedback(options: MatchFeedbackOptions = {}): MatchFe
           triggerHaptic(() => Haptics.selectionAsync());
           break;
         case 'prompt_opened':
-          triggerHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
+          scheduleCue(arrivalDelayMs, () => {
+            triggerHaptic(() =>
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+            );
+          });
           break;
         case 'prompt_resolved':
           triggerHaptic(() => Haptics.selectionAsync());
@@ -124,6 +198,9 @@ export function createMatchFeedback(options: MatchFeedbackOptions = {}): MatchFe
     playEvents,
     setSoundEnabled(enabled: boolean) {
       soundEnabled = enabled;
+      if (!enabled) {
+        clearPendingTimers();
+      }
     },
     setHapticsEnabled(enabled: boolean) {
       hapticsEnabled = enabled;
@@ -133,6 +210,7 @@ export function createMatchFeedback(options: MatchFeedbackOptions = {}): MatchFe
         return;
       }
       disposed = true;
+      clearPendingTimers();
       for (const player of players.values()) {
         try {
           player.release();
@@ -147,12 +225,18 @@ export function createMatchFeedback(options: MatchFeedbackOptions = {}): MatchFe
 
 export function useMatchFeedback(
   soundEnabled: boolean,
-  hapticsEnabled = true
+  hapticsEnabled = true,
+  reducedMotion = false
 ): (events: readonly GameEvent[]) => void {
   const feedbackRef = useRef<MatchFeedback | null>(null);
+  const reducedMotionRef = useRef(reducedMotion);
 
   useEffect(() => {
-    const controller = createMatchFeedback({ soundEnabled, hapticsEnabled });
+    reducedMotionRef.current = reducedMotion;
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    const controller = createMatchFeedback({ soundEnabled, hapticsEnabled, reducedMotion });
     feedbackRef.current = controller;
     return () => {
       controller.dispose();
@@ -168,6 +252,6 @@ export function useMatchFeedback(
   }, [soundEnabled, hapticsEnabled]);
 
   return (events: readonly GameEvent[]) => {
-    feedbackRef.current?.playEvents(events);
+    feedbackRef.current?.playEvents(events, { reducedMotion: reducedMotionRef.current });
   };
 }
