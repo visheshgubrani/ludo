@@ -16,6 +16,7 @@ import {
   type StoredRoomSession,
 } from '@/storage/room-session-storage';
 
+import { FORCED_MOVE_DELAY_MS } from './match-timers';
 import {
   MAX_EVENT_QUEUE,
   useOnlineRoomController,
@@ -499,5 +500,45 @@ describe('useOnlineRoomController', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].promptId).toBe('tod-1');
     expect(sent[0].outcome).toBe('truth_done');
+  });
+
+  it('auto-dispatches apply_move for forced single move on active local seat', async () => {
+    await saveRoomSession(SESSION);
+    const sockets: FakeSocket[] = [];
+    const ctrl = await mountOnlineController({ code: 'ABCD23', sockets });
+    const balanced = createMatch({
+      seed: 13,
+      pacingMode: 'balanced',
+      players: [
+        { id: 'p1', name: 'Alice', color: 'red', kind: 'human' },
+        { id: 'p2', name: 'Bob', color: 'yellow', kind: 'human' },
+      ],
+    });
+    const forcedState: MatchState = {
+      ...balanced,
+      phase: 'awaiting_move',
+      lastRoll: 4,
+    };
+
+    await act(async () => {
+      sockets[0].triggerOpen();
+      sockets[0].triggerJson({
+        type: 'room_snapshot',
+        seq: 1,
+        room: makeRoom('playing', 1),
+        match: sanitizeMatchForClient(forcedState),
+      });
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(FORCED_MOVE_DELAY_MS);
+    });
+
+    const sent = sockets[0].sent
+      .map((s) => JSON.parse(s) as { type: string; pawnId?: string })
+      .filter((m) => m.type === 'apply_move');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].pawnId).toBe('red-0');
+    expect(ctrl.current.match?.phase).toBe('awaiting_move');
   });
 });

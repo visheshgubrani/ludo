@@ -14,7 +14,12 @@ import {
 import { loadMatchSnapshot, saveMatchSnapshot } from '@/storage/match-storage';
 import { saveUserSettings } from '@/storage/settings-storage';
 
-import { CPU_DELAYS_MS, useMatchController, type MatchController } from './match-controller';
+import {
+  CPU_DELAYS_MS,
+  FORCED_MOVE_DELAY_MS,
+  useMatchController,
+  type MatchController,
+} from './match-controller';
 import { SettingsProvider } from './settings-context';
 
 jest.mock('expo-haptics', () => ({
@@ -455,5 +460,80 @@ describe('useMatchController', () => {
     });
     expect(mounted.current.match?.phase).toBe('awaiting_roll');
     expect(mounted.current.match?.pendingPrompt).toBeNull();
+  });
+
+  it('auto-plays forced single move after a short beat and preserves pacingMode on rematch', async () => {
+    const balanced = createMatch({
+      seed: 11,
+      pacingMode: 'balanced',
+      players: [
+        { id: 'p1', name: 'Human', color: 'red', kind: 'human' },
+        { id: 'p2', name: 'Bot', color: 'yellow', kind: 'cpu' },
+      ],
+    });
+    const awaitingForced: MatchState = {
+      ...balanced,
+      phase: 'awaiting_move',
+      lastRoll: 3,
+    };
+    await saveMatchSnapshot(awaitingForced);
+
+    const mounted = await mountController();
+    expect(mounted.current.match?.phase).toBe('awaiting_move');
+
+    await act(async () => {
+      jest.advanceTimersByTime(FORCED_MOVE_DELAY_MS);
+    });
+    expect(mounted.current.match?.pawns.find((p) => p.id === 'red-0')?.progress).toBe(3);
+
+    await act(async () => {
+      mounted.current.rematch();
+    });
+    expect(mounted.current.match?.pacingMode).toBe('balanced');
+    expect(mounted.current.match?.pawns.find((p) => p.id === 'red-0')?.progress).toBe(0);
+  });
+
+  it('cancels forced auto-move when backgrounded and does not auto-play when two moves exist', async () => {
+    let appStateHandler: ((state: AppStateStatus) => void) | null = null;
+    const addSpy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
+      appStateHandler = handler;
+      return { remove: jest.fn() };
+    });
+    try {
+      const balanced = createMatch({
+        seed: 12,
+        pacingMode: 'balanced',
+        players: [
+          { id: 'p1', name: 'Human', color: 'red', kind: 'human' },
+          { id: 'p2', name: 'Bot', color: 'yellow', kind: 'cpu' },
+        ],
+      });
+      await saveMatchSnapshot({ ...balanced, phase: 'awaiting_move', lastRoll: 3 });
+
+      const mounted = await mountController();
+      await act(async () => {
+        appStateHandler?.('background');
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(FORCED_MOVE_DELAY_MS + 100);
+      });
+      expect(mounted.current.match?.pawns.find((p) => p.id === 'red-0')?.progress).toBe(0);
+
+      // Two distinct pawns on board -> no auto-move even when active.
+      const twoChoices: MatchState = {
+        ...balanced,
+        phase: 'awaiting_move',
+        lastRoll: 3,
+        pawns: balanced.pawns.map((p) => (p.id === 'red-1' ? { ...p, progress: 5 } : p)),
+      };
+      await saveMatchSnapshot(twoChoices);
+      const mounted2 = await mountController();
+      await act(async () => {
+        jest.advanceTimersByTime(FORCED_MOVE_DELAY_MS + 100);
+      });
+      expect(mounted2.current.match?.phase).toBe('awaiting_move');
+    } finally {
+      addSpy.mockRestore();
+    }
   });
 });

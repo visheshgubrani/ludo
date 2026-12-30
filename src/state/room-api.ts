@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 
+import type { PacingMode } from '@/engine';
 import {
   type ApiErrorCode,
   type CreateRoomResponse,
@@ -184,6 +185,7 @@ export async function createOnlineRoom(
     readonly nickname: string;
     readonly maxPlayers: 2 | 3 | 4;
     readonly variantId?: string;
+    readonly pacingMode?: PacingMode;
   },
   options?: RoomApiOptions
 ): Promise<RoomApiResult<CreateRoomResponse>> {
@@ -202,6 +204,7 @@ export async function createOnlineRoom(
       nickname,
       maxPlayers: input.maxPlayers,
       variantId: input.variantId ?? 'classic',
+      ...(input.pacingMode !== undefined ? { pacingMode: input.pacingMode } : {}),
     },
     options
   );

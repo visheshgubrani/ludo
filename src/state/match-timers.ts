@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
+import { type MatchState, getForcedMovePawnId } from '@/engine';
+
 export const CPU_DELAYS_MS = {
-  normal: { roll: 450, move: 350 },
-  fast: { roll: 200, move: 150 },
+  normal: { roll: 340, move: 260 },
+  fast: { roll: 140, move: 110 },
 } as const;
 
 export const DIE_WATCHDOG_MS = 1200;
@@ -171,4 +173,47 @@ export function useAppActiveTransition(callbacks: {
       callbacksRef.current.onCleanup();
     };
   }, []);
+}
+
+export function useForcedMoveAutoPlay(params: {
+  readonly enabled: boolean;
+  readonly match: MatchState | null;
+  readonly reducedMotion: boolean;
+  readonly onAutoMove: (pawnId: string) => void;
+}): () => void {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onAutoMoveRef = useRef(params.onAutoMove);
+
+  useEffect(() => {
+    onAutoMoveRef.current = params.onAutoMove;
+  }, [params.onAutoMove]);
+
+  const cancel = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    cancel();
+    if (!params.enabled || !params.match || params.match.phase !== 'awaiting_move') {
+      return;
+    }
+    const forcedPawnId = getForcedMovePawnId(params.match);
+    if (forcedPawnId === null) {
+      return;
+    }
+    const delayMs = params.reducedMotion
+      ? REDUCED_FORCED_MOVE_DELAY_MS
+      : FORCED_MOVE_DELAY_MS;
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      onAutoMoveRef.current(forcedPawnId);
+    }, delayMs);
+
+    return cancel;
+  }, [cancel, params.enabled, params.match, params.reducedMotion]);
+
+  return cancel;
 }

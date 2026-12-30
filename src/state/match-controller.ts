@@ -26,16 +26,26 @@ import {
   BOARD_WATCHDOG_MS,
   CPU_DELAYS_MS,
   DIE_WATCHDOG_MS,
+  FORCED_MOVE_DELAY_MS,
+  REDUCED_FORCED_MOVE_DELAY_MS,
   canSourceAct,
   generateMatchSeed,
   getCpuStepDelayMs,
   getInputDisabledFlags,
   useAppActiveTransition,
+  useForcedMoveAutoPlay,
   useMatchTimers,
 } from './match-timers';
 import { useSettings } from './settings-context';
 
-export { BOARD_WATCHDOG_MS, CPU_DELAYS_MS, DIE_WATCHDOG_MS, generateMatchSeed };
+export {
+  BOARD_WATCHDOG_MS,
+  CPU_DELAYS_MS,
+  DIE_WATCHDOG_MS,
+  FORCED_MOVE_DELAY_MS,
+  REDUCED_FORCED_MOVE_DELAY_MS,
+  generateMatchSeed,
+};
 
 export interface UseMatchControllerOptions {
   readonly isFocused: boolean;
@@ -268,16 +278,40 @@ export function useMatchController({
     [executeResolvePrompt]
   );
   const roll = useCallback(() => executeRoll('human'), [executeRoll]);
-  const selectPawn = useCallback((pawnId: string) => executeMove(pawnId, 'human'), [executeMove]);
+  const activePlayer = match ? (match.players[match.currentPlayerIndex] ?? match.players[0]) : null;
+  const isCpuTurn = Boolean(match && match.phase !== 'finished' && activePlayer?.kind === 'cpu');
+
+  const cancelForcedMove = useForcedMoveAutoPlay({
+    enabled:
+      hydrated &&
+      isFocused &&
+      isAppActive &&
+      Boolean(match) &&
+      !isCpuTurn &&
+      !isDieRolling &&
+      !isBoardAnimating,
+    match,
+    reducedMotion,
+    onAutoMove: (pawnId) => executeMove(pawnId, 'human'),
+  });
+
+  const selectPawn = useCallback(
+    (pawnId: string) => {
+      cancelForcedMove();
+      executeMove(pawnId, 'human');
+    },
+    [cancelForcedMove, executeMove]
+  );
 
   const clearLocks = useCallback(() => {
+    cancelForcedMove();
     clearCpuTimer();
     clearWatchdogs();
     dieRollingRef.current = false;
     boardAnimatingRef.current = false;
     setIsDieRolling(false);
     setIsBoardAnimating(false);
-  }, [clearCpuTimer, clearWatchdogs]);
+  }, [cancelForcedMove, clearCpuTimer, clearWatchdogs]);
 
   const restartWithCurrentPlayers = useCallback(() => {
     const current = matchRef.current;
@@ -287,6 +321,7 @@ export function useMatchController({
       seed: seedGeneratorRef.current(),
       players: current.players,
       variantId: current.variantId,
+      pacingMode: current.pacingMode,
     });
     matchRef.current = fresh;
     setMatch(fresh);
@@ -301,9 +336,6 @@ export function useMatchController({
     setLastEvents([]);
     await clearMatchSnapshot().catch(() => {});
   }, [clearLocks]);
-
-  const activePlayer = match ? (match.players[match.currentPlayerIndex] ?? match.players[0]) : null;
-  const isCpuTurn = Boolean(match && match.phase !== 'finished' && activePlayer?.kind === 'cpu');
 
   // Automated CPU roll/move loop paused during blur, background, or in-flight animations.
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import type { GameEvent, MatchState, PlayerState, TruthOrDarePlayerOutcome } from '@/engine';
 import { useMatchFeedback } from '@/feedback/sound-haptics';
@@ -15,6 +16,7 @@ import {
   loadRoomSession,
 } from '@/storage/room-session-storage';
 
+import { useForcedMoveAutoPlay } from './match-timers';
 import { resolveRoomServerUrl, toRoomWebSocketUrl } from './room-api';
 import {
   MAX_EVENT_QUEUE,
@@ -75,6 +77,7 @@ export function useOnlineRoomController({
   socketFactory,
 }: UseOnlineRoomControllerOptions): OnlineRoomController {
   const { settings } = useSettings();
+  const reducedMotion = useReducedMotion();
   const playEvents = useMatchFeedback(settings.soundEnabled, settings.hapticsEnabled);
   const normalizedCode = normalizeRoomCode(code);
 
@@ -86,6 +89,9 @@ export function useOnlineRoomController({
   const [actionError, setActionError] = useState<string | null>(null);
   const [terminalError, setTerminalError] = useState<string | null>(null);
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
+  const [isAppActive, setIsAppActive] = useState(
+    AppState.currentState !== 'background' && AppState.currentState !== 'inactive'
+  );
 
   const clientRef = useRef<RoomSocketClient | null>(null);
   const sessionRef = useRef<StoredRoomSession | null>(null);
@@ -234,6 +240,7 @@ export function useOnlineRoomController({
       const wasActive = appActiveRef.current;
       const nowActive = nextState === 'active';
       appActiveRef.current = nowActive;
+      setIsAppActive(nowActive);
 
       if (!nowActive) {
         clearWatchdogs();
@@ -387,6 +394,29 @@ export function useOnlineRoomController({
     await clearRoomSession().catch(() => {});
   }, [setPendingAction, unlockAnimationsAndFlush]);
 
+  const cancelForcedMove = useForcedMoveAutoPlay({
+    enabled:
+      isFocused &&
+      isAppActive &&
+      isMyTurn &&
+      connectionStatus === 'connected' &&
+      pendingActionId === null &&
+      terminalError === null &&
+      !eventQueue.isDieRolling &&
+      !eventQueue.isBoardAnimating,
+    match,
+    reducedMotion,
+    onAutoMove: selectPawn,
+  });
+
+  const selectPawnWithCancel = useCallback(
+    (pawnId: string) => {
+      cancelForcedMove();
+      selectPawn(pawnId);
+    },
+    [cancelForcedMove, selectPawn]
+  );
+
   const locked =
     connectionStatus !== 'connected' ||
     terminalError !== null ||
@@ -416,7 +446,7 @@ export function useOnlineRoomController({
     toggleReady,
     startMatch,
     roll,
-    selectPawn,
+    selectPawn: selectPawnWithCancel,
     resolveChallenge,
     leaveRoom,
     handleDieAnimationEnd: eventQueue.handleDieAnimationEnd,
