@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import {
@@ -22,19 +22,20 @@ import {
   saveMatchSnapshot,
 } from '@/storage/match-storage';
 
+import {
+  BOARD_WATCHDOG_MS,
+  CPU_DELAYS_MS,
+  DIE_WATCHDOG_MS,
+  canSourceAct,
+  generateMatchSeed,
+  getCpuStepDelayMs,
+  getInputDisabledFlags,
+  useAppActiveTransition,
+  useMatchTimers,
+} from './match-timers';
 import { useSettings } from './settings-context';
 
-export const CPU_DELAYS_MS = {
-  normal: { roll: 450, move: 350 },
-  fast: { roll: 200, move: 150 },
-} as const;
-
-export const DIE_WATCHDOG_MS = 1200;
-export const BOARD_WATCHDOG_MS = 2600;
-
-export function generateMatchSeed(): number {
-  return (Date.now() ^ Math.floor(Math.random() * 0x100000000)) >>> 0;
-}
+export { BOARD_WATCHDOG_MS, CPU_DELAYS_MS, DIE_WATCHDOG_MS, generateMatchSeed };
 
 export interface UseMatchControllerOptions {
   readonly isFocused: boolean;
@@ -69,6 +70,15 @@ export function useMatchController({
   const { settings } = useSettings();
   const reducedMotion = useReducedMotion();
   const playEvents = useMatchFeedback(settings.soundEnabled, settings.hapticsEnabled);
+  const {
+    clearCpuTimer,
+    scheduleCpuTimer,
+    clearWatchdogs,
+    clearDieWatchdog,
+    clearBoardWatchdog,
+    startDieWatchdog,
+    startBoardWatchdog,
+  } = useMatchTimers();
 
   const [match, setMatch] = useState<MatchState | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -76,18 +86,16 @@ export function useMatchController({
   const [isDieRolling, setIsDieRolling] = useState(false);
   const [isBoardAnimating, setIsBoardAnimating] = useState(false);
   const [rollNonce, setRollNonce] = useState(0);
-  const [isAppActive, setIsAppActive] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
+  const [isAppActive, setIsAppActive] = useState(
+    AppState.currentState !== 'background' && AppState.currentState !== 'inactive'
+  );
 
   const matchRef = useRef<MatchState | null>(null);
   const hydratedRef = useRef(false);
   const dieRollingRef = useRef(false);
   const boardAnimatingRef = useRef(false);
-  const appActiveRef = useRef(isAppActive);
   const playEventsRef = useRef(playEvents);
   const seedGeneratorRef = useRef(seedGenerator);
-  const cpuTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dieWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const boardWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     playEventsRef.current = playEvents;
@@ -97,67 +105,48 @@ export function useMatchController({
     seedGeneratorRef.current = seedGenerator;
   }, [seedGenerator]);
 
-  const clearCpuTimer = useCallback(() => {
-    if (cpuTimerRef.current !== null) {
-      clearTimeout(cpuTimerRef.current);
-      cpuTimerRef.current = null;
-    }
-  }, []);
-
-  const clearWatchdogs = useCallback(() => {
-    if (dieWatchdogRef.current !== null) {
-      clearTimeout(dieWatchdogRef.current);
-      dieWatchdogRef.current = null;
-    }
-    if (boardWatchdogRef.current !== null) {
-      clearTimeout(boardWatchdogRef.current);
-      boardWatchdogRef.current = null;
-    }
-  }, []);
-
   const handleDieAnimationEnd = useCallback(() => {
-    if (dieWatchdogRef.current !== null) {
-      clearTimeout(dieWatchdogRef.current);
-      dieWatchdogRef.current = null;
-    }
+    clearDieWatchdog();
     dieRollingRef.current = false;
     setIsDieRolling(false);
-  }, []);
+  }, [clearDieWatchdog]);
 
-  const handleBoardAnimationStateChange = useCallback((animating: boolean) => {
-    if (!animating && boardWatchdogRef.current !== null) {
-      clearTimeout(boardWatchdogRef.current);
-      boardWatchdogRef.current = null;
-    }
-    boardAnimatingRef.current = animating;
-    setIsBoardAnimating(animating);
-  }, []);
+  const handleBoardAnimationStateChange = useCallback(
+    (animating: boolean) => {
+      if (!animating) {
+        clearBoardWatchdog();
+      }
+      boardAnimatingRef.current = animating;
+      setIsBoardAnimating(animating);
+    },
+    [clearBoardWatchdog]
+  );
 
   const startDieLock = useCallback(() => {
     dieRollingRef.current = true;
     setIsDieRolling(true);
     setRollNonce((nonce) => nonce + 1);
-    if (dieWatchdogRef.current !== null) {
-      clearTimeout(dieWatchdogRef.current);
-    }
-    dieWatchdogRef.current = setTimeout(() => {
-      dieWatchdogRef.current = null;
+    startDieWatchdog(() => {
       dieRollingRef.current = false;
       setIsDieRolling(false);
-    }, DIE_WATCHDOG_MS);
-  }, []);
+    });
+  }, [startDieWatchdog]);
 
   const startBoardLock = useCallback(() => {
     boardAnimatingRef.current = true;
     setIsBoardAnimating(true);
-    if (boardWatchdogRef.current !== null) {
-      clearTimeout(boardWatchdogRef.current);
-    }
-    boardWatchdogRef.current = setTimeout(() => {
-      boardWatchdogRef.current = null;
+    startBoardWatchdog(() => {
       boardAnimatingRef.current = false;
       setIsBoardAnimating(false);
-    }, BOARD_WATCHDOG_MS);
+    });
+  }, [startBoardWatchdog]);
+
+  const commitState = useCallback((next: MatchState, events: readonly GameEvent[]) => {
+    matchRef.current = next;
+    setMatch(next);
+    setLastEvents(events);
+    void saveMatchSnapshot(next).catch(() => {});
+    playEventsRef.current(events);
   }, []);
 
   // Hydrate active local match snapshot on mount.
@@ -165,9 +154,7 @@ export function useMatchController({
     let active = true;
     loadMatchSnapshot()
       .then((saved) => {
-        if (!active) {
-          return;
-        }
+        if (!active) return;
         matchRef.current = saved;
         setMatch(saved);
       })
@@ -190,101 +177,62 @@ export function useMatchController({
   }, []);
 
   // Pause timers when leaving foreground and settle stale animations when returning.
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
-      const wasActive = appActiveRef.current;
-      const nowActive = nextState === 'active';
-      appActiveRef.current = nowActive;
-      setIsAppActive(nowActive);
-
-      if (!nowActive) {
-        clearCpuTimer();
-        clearWatchdogs();
-        return;
-      }
-
-      if (!wasActive) {
-        clearWatchdogs();
-        dieRollingRef.current = false;
-        boardAnimatingRef.current = false;
-        setIsDieRolling(false);
-        setIsBoardAnimating(false);
-        setLastEvents([]);
-      }
-    });
-
-    return () => {
-      subscription.remove();
+  useAppActiveTransition({
+    onChange: setIsAppActive,
+    onBackground: () => {
       clearCpuTimer();
       clearWatchdogs();
-    };
-  }, [clearCpuTimer, clearWatchdogs]);
+    },
+    onForeground: () => {
+      clearWatchdogs();
+      dieRollingRef.current = false;
+      boardAnimatingRef.current = false;
+      setIsDieRolling(false);
+      setIsBoardAnimating(false);
+      setLastEvents([]);
+    },
+    onCleanup: () => {
+      clearCpuTimer();
+      clearWatchdogs();
+    },
+  });
+
+  const getReadyMatch = useCallback(
+    (phase: MatchState['phase'], source: 'human' | 'cpu'): MatchState | null => {
+      const current = matchRef.current;
+      if (!hydratedRef.current || !current || dieRollingRef.current || boardAnimatingRef.current) {
+        return null;
+      }
+      const active = current.players[current.currentPlayerIndex];
+      if (!active || current.phase !== phase || !canSourceAct(active.kind, source)) return null;
+      return current;
+    },
+    []
+  );
 
   const executeRoll = useCallback(
     (source: 'human' | 'cpu') => {
-      const current = matchRef.current;
-      if (!hydratedRef.current || !current || dieRollingRef.current || boardAnimatingRef.current) {
-        return;
-      }
-      const active = current.players[current.currentPlayerIndex];
-      if (!active || current.phase !== 'awaiting_roll') {
-        return;
-      }
-      if (source === 'human' && active.kind === 'cpu') {
-        return;
-      }
-      if (source === 'cpu' && active.kind !== 'cpu') {
-        return;
-      }
-
+      const current = getReadyMatch('awaiting_roll', source);
+      if (!current) return;
       const rolled = rollDice(current);
-      if (!rolled.ok) {
-        return;
-      }
-
+      if (!rolled.ok) return;
       startDieLock();
-      matchRef.current = rolled.state;
-      setMatch(rolled.state);
-      setLastEvents(rolled.events);
-      void saveMatchSnapshot(rolled.state).catch(() => {});
-      playEventsRef.current(rolled.events);
+      commitState(rolled.state, rolled.events);
     },
-    [startDieLock]
+    [commitState, getReadyMatch, startDieLock]
   );
 
   const executeMove = useCallback(
     (pawnId: string, source: 'human' | 'cpu') => {
-      const current = matchRef.current;
-      if (!hydratedRef.current || !current || dieRollingRef.current || boardAnimatingRef.current) {
-        return;
-      }
-      const active = current.players[current.currentPlayerIndex];
-      if (!active || current.phase !== 'awaiting_move') {
-        return;
-      }
-      if (source === 'human' && active.kind === 'cpu') {
-        return;
-      }
-      if (source === 'cpu' && active.kind !== 'cpu') {
-        return;
-      }
-
+      const current = getReadyMatch('awaiting_move', source);
+      if (!current) return;
       const variant = getVariantRules(current.variantId) ?? classicVariant;
       const moved = applyMove(current, pawnId, variant);
-      if (!moved.ok) {
-        return;
-      }
-
-      if (moved.events.some((event) => event.type === 'pawn_moved')) {
-        startBoardLock();
-      }
-      matchRef.current = moved.state;
-      setMatch(moved.state);
-      setLastEvents(moved.events);
-      void saveMatchSnapshot(moved.state).catch(() => {});
-      playEventsRef.current(moved.events);
+      if (!moved.ok) return;
+      if (moved.events.some((event) => event.type === 'pawn_moved')) startBoardLock();
+      commitState(moved.state, moved.events);
     },
-    [startBoardLock]
+    [commitState, getReadyMatch, startBoardLock]
   );
 
   const executeResolvePrompt = useCallback(
@@ -309,48 +257,32 @@ export function useMatchController({
         },
         variant
       );
-      if (!resumed.ok) {
-        return;
-      }
-      matchRef.current = resumed.state;
-      setMatch(resumed.state);
-      setLastEvents(resumed.events);
-      void saveMatchSnapshot(resumed.state).catch(() => {});
-      playEventsRef.current(resumed.events);
+      if (!resumed.ok) return;
+      commitState(resumed.state, resumed.events);
     },
-    []
+    [commitState]
   );
 
   const resolveChallenge = useCallback(
-    (outcome: TruthOrDarePlayerOutcome) => {
-      executeResolvePrompt(outcome);
-    },
+    (outcome: TruthOrDarePlayerOutcome) => executeResolvePrompt(outcome),
     [executeResolvePrompt]
   );
+  const roll = useCallback(() => executeRoll('human'), [executeRoll]);
+  const selectPawn = useCallback((pawnId: string) => executeMove(pawnId, 'human'), [executeMove]);
 
-  const roll = useCallback(() => {
-    executeRoll('human');
-  }, [executeRoll]);
-
-  const selectPawn = useCallback(
-    (pawnId: string) => {
-      executeMove(pawnId, 'human');
-    },
-    [executeMove]
-  );
-
-  const restartWithCurrentPlayers = useCallback(() => {
-    const current = matchRef.current;
-    if (!hydratedRef.current || !current) {
-      return;
-    }
+  const clearLocks = useCallback(() => {
     clearCpuTimer();
     clearWatchdogs();
     dieRollingRef.current = false;
     boardAnimatingRef.current = false;
     setIsDieRolling(false);
     setIsBoardAnimating(false);
+  }, [clearCpuTimer, clearWatchdogs]);
 
+  const restartWithCurrentPlayers = useCallback(() => {
+    const current = matchRef.current;
+    if (!hydratedRef.current || !current) return;
+    clearLocks();
     const fresh = createMatch({
       seed: seedGeneratorRef.current(),
       players: current.players,
@@ -360,20 +292,15 @@ export function useMatchController({
     setMatch(fresh);
     setLastEvents([]);
     void saveMatchSnapshot(fresh).catch(() => {});
-  }, [clearCpuTimer, clearWatchdogs]);
+  }, [clearLocks]);
 
   const discardMatch = useCallback(async () => {
-    clearCpuTimer();
-    clearWatchdogs();
-    dieRollingRef.current = false;
-    boardAnimatingRef.current = false;
-    setIsDieRolling(false);
-    setIsBoardAnimating(false);
+    clearLocks();
     matchRef.current = null;
     setMatch(null);
     setLastEvents([]);
     await clearMatchSnapshot().catch(() => {});
-  }, [clearCpuTimer, clearWatchdogs]);
+  }, [clearLocks]);
 
   const activePlayer = match ? (match.players[match.currentPlayerIndex] ?? match.players[0]) : null;
   const isCpuTurn = Boolean(match && match.phase !== 'finished' && activePlayer?.kind === 'cpu');
@@ -398,40 +325,24 @@ export function useMatchController({
         ? match.players.find((player) => player.id === match.pendingPrompt?.actorPlayerId)
         : null;
       if (promptActor?.kind === 'cpu') {
-        cpuTimerRef.current = setTimeout(() => {
-          cpuTimerRef.current = null;
-          executeResolvePrompt('auto_skipped');
-        }, Math.min(150, CPU_DELAYS_MS[settings.cpuSpeed].move));
+        scheduleCpuTimer(
+          () => executeResolvePrompt('auto_skipped'),
+          Math.min(150, CPU_DELAYS_MS[settings.cpuSpeed].move)
+        );
       }
       return clearCpuTimer;
     }
 
-    if (!isCpuTurn) {
-      return;
-    }
+    if (!isCpuTurn) return;
 
-    const baseDelays = CPU_DELAYS_MS[settings.cpuSpeed];
-    const delayMs =
-      match.phase === 'awaiting_roll'
-        ? reducedMotion
-          ? Math.min(150, baseDelays.roll)
-          : baseDelays.roll
-        : reducedMotion
-          ? Math.min(150, baseDelays.move)
-          : baseDelays.move;
+    const delayMs = getCpuStepDelayMs(settings.cpuSpeed, match.phase, reducedMotion);
 
     if (match.phase === 'awaiting_roll') {
-      cpuTimerRef.current = setTimeout(() => {
-        cpuTimerRef.current = null;
-        executeRoll('cpu');
-      }, delayMs);
+      scheduleCpuTimer(() => executeRoll('cpu'), delayMs);
     } else if (match.phase === 'awaiting_move') {
-      cpuTimerRef.current = setTimeout(() => {
-        cpuTimerRef.current = null;
+      scheduleCpuTimer(() => {
         const current = matchRef.current;
-        if (!current) {
-          return;
-        }
+        if (!current) return;
         const chosen = chooseCpuMove(current);
         if (chosen !== null) {
           executeMove(chosen, 'cpu');
@@ -451,26 +362,20 @@ export function useMatchController({
     settings.cpuSpeed,
     reducedMotion,
     clearCpuTimer,
+    scheduleCpuTimer,
     executeRoll,
     executeMove,
     executeResolvePrompt,
   ]);
 
-  const dieDisabled =
-    !hydrated ||
-    !match ||
-    isCpuTurn ||
-    isDieRolling ||
-    isBoardAnimating ||
-    match.phase !== 'awaiting_roll';
-
-  const boardDisabled =
-    !hydrated ||
-    !match ||
-    isCpuTurn ||
-    isDieRolling ||
-    isBoardAnimating ||
-    match.phase !== 'awaiting_move';
+  const { dieDisabled, boardDisabled } = getInputDisabledFlags({
+    hydrated,
+    hasMatch: Boolean(match),
+    isCpuTurn,
+    isDieRolling,
+    isBoardAnimating,
+    phase: match?.phase,
+  });
 
   return {
     match,

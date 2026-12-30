@@ -38,6 +38,14 @@ Exit result: pending
 | --- | --- | --- | --- |
 | P07 | Truth-or-Dare capture variant and prompt UI | done | [plan](plans/P07-truth-or-dare-variant.md) |
 
+### Milestone 4: Tactile Game Feel, Elevated Board & Balanced Pacing
+Exit: Complete a 2P vs CPU and 4P Pass-and-Play Balanced match on Android with anti-drought dice, auto-move forced turns, 4-corner player pods, sculpted 3D pin pawns, tumbling die, dramatic capture rewind with arrival-synced audio/haptics, and Victory/Defeat podium stats.
+Exit result: pending
+
+| ID | Phase | Status | Plan |
+| --- | --- | --- | --- |
+| P08 | Balanced pacing, anti-drought dice and auto-move | approved | [plan](plans/P08-balanced-pacing-and-dice.md) |
+
 ## To check
 - [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
 - [ ] P02: launch the app on an Android emulator or device after upgrading from a saved skeleton snapshot → recovers cleanly to a fresh match and rolls without crashing
@@ -49,7 +57,8 @@ Exit result: pending
 - [ ] P07: online Truth-or-Dare (2 devices) — trigger capture, verify actor vs spectator modal/countdown, resolve one and let another time out at 60 s → both sync cleanly
 
 ## Next
-- None queued beyond P07; pick next from Backlog.
+- P09: Elevated tactile board, 4-corner player pods, sculpted 3D pin pawns with grounded shadows, and face-cycling tumbling die.
+- P10: Full-drama capture rewind with hit-stop/shake/bursts, arrival-synced audio/haptics, and animated Victory/Defeat podium with stats.
 
 ## Backlog
 
