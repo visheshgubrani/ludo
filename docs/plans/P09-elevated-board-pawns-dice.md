@@ -42,7 +42,7 @@ Existing board R1–R2, R6, R8 and match R1–R4, R6–R10 keep holding.
   Done when: C3 holds with tests for detached shadow, `STEP_DURATION_MS = 100`, reduced motion, and stacked `hitSlop`.
 - [x] P09-T04 Upgrade TactileDie with face cycling, 6-flare, and streak pips
   Done when: C4 holds with tests for face-cycling cleanup, streak pips, forfeit shake, compact mode, and reduced motion.
-- [ ] P09-T05 Build 4-corner player pods and expand board in Match and Room
+- [x] P09-T05 Build 4-corner player pods and expand board in Match and Room
   Done when: C5 holds with Jest tests, plus `pnpm check:full`, `phase_diff.py`, and `check_docs.py` pass.
 
 ## Acceptance
@@ -54,3 +54,7 @@ Manual:
 - Play a Balanced 2P vs CPU and 4P match on Android → near-edge-to-edge board, corner pods align with yards, pawns cast grounded shadows, die cycles faces smoothly at 60 fps.
 
 ## Log
+
+### Ready for review · 2026-12-30
+`pnpm check:full` passed (28 Jest suites / 298 tests, 6 `workerd` suites / 29 tests, Worker dry-run, Android Hermes 4.6 MB).
+Phase diff: `PawnToken.tsx` split cleanly under 400 lines; static `BoardGrid` remains memoized; detached shadow keeps contact shadow grounded on tile during hops; corner pods reuse `TurnHud.tsx` + `CornerPlayerPod.tsx` across both `MatchScreen` and `RoomMatchView`.

@@ -5,13 +5,12 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LudoBoard } from '@/components/board/LudoBoard';
-import { TactileDie } from '@/components/dice/TactileDie';
 import {
   ChallengePromptModal,
   formatPromptOutcomeStatus,
 } from '@/components/match/ChallengePromptModal';
 import { PodiumModal } from '@/components/match/PodiumModal';
-import { TurnHud } from '@/components/match/TurnHud';
+import { CornerPodRow } from '@/components/match/TurnHud';
 import { type GameEvent, type MatchState, type PlayerState, getVariantMeta } from '@/engine';
 import { useMatchController } from '@/state/match-controller';
 import { colors, playerPalette, radii, shadows, spacing } from '@/theme/tokens';
@@ -115,9 +114,19 @@ export function MatchScreen() {
   const activePalette = playerPalette[winnerPlayer.color];
   const statusPrompt = getStatusPrompt(match, activePlayer, isCpuTurn, lastEvents);
   const boardSize = Math.max(
-    240,
-    Math.min(width - spacing.md * 2 - 20, height * 0.5, 420)
+    260,
+    Math.min(width - 16, height * 0.58, 460)
   );
+  const cornerDieProps = {
+    value: match.lastRoll,
+    disabled: dieDisabled,
+    rolling: isDieRolling,
+    rollNonce,
+    consecutiveSixes: match.consecutiveSixes,
+    forfeited: lastEvents.some((event) => event.type === 'turn_forfeited'),
+    onRoll: roll,
+    onRollAnimationEnd: handleDieAnimationEnd,
+  };
 
   async function handlePodiumLobby() {
     if (exitingRef.current) {
@@ -182,12 +191,14 @@ export function MatchScreen() {
           </View>
         </View>
 
-        <TurnHud
+        <CornerPodRow
+          colors={['green', 'yellow']}
           players={match.players}
           pawns={match.pawns}
           currentPlayerIndex={match.currentPlayerIndex}
           rankings={match.rankings}
           phase={match.phase}
+          dieProps={cornerDieProps}
         />
 
         <View style={styles.boardArea}>
@@ -201,26 +212,31 @@ export function MatchScreen() {
           />
         </View>
 
-        <View style={[styles.tray, shadows.board]}>
-          <TactileDie
-            value={match.lastRoll}
-            accentColor={activePalette.fill}
-            disabled={dieDisabled}
-            rolling={isDieRolling}
-            rollNonce={rollNonce}
-            playerName={activePlayer.name}
-            onRoll={roll}
-            onRollAnimationEnd={handleDieAnimationEnd}
-          />
+        <CornerPodRow
+          colors={['red', 'blue']}
+          players={match.players}
+          pawns={match.pawns}
+          currentPlayerIndex={match.currentPlayerIndex}
+          rankings={match.rankings}
+          phase={match.phase}
+          dieProps={cornerDieProps}
+        />
 
-          <View style={styles.trayInfo}>
-            <Text style={styles.statusText}>{statusPrompt}</Text>
-            <Text style={styles.metaText}>
-              {match.lastRoll === null
-                ? `Turns: ${match.turnCount}`
-                : `Last roll: ${match.lastRoll} · Turns: ${match.turnCount}`}
-            </Text>
-          </View>
+        <View
+          style={[
+            styles.statusBar,
+            shadows.board,
+            { borderColor: activePalette.fill },
+          ]}
+        >
+          <Text style={styles.statusText} numberOfLines={1}>
+            {statusPrompt}
+          </Text>
+          <Text style={styles.metaText}>
+            {match.lastRoll === null
+              ? `Turns: ${match.turnCount}`
+              : `Last: ${match.lastRoll} · T${match.turnCount}`}
+          </Text>
         </View>
       </View>
 
@@ -276,9 +292,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    gap: spacing.sm,
+    paddingHorizontal: spacing.xs + 4,
+    paddingVertical: spacing.xs + 2,
+    gap: spacing.xs + 2,
   },
   header: {
     flexDirection: 'row',
@@ -339,30 +355,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tray: {
+  statusBar: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     backgroundColor: colors.boardSurface,
-    borderRadius: radii.lg,
-    borderCurve: 'continuous',
-    paddingVertical: spacing.sm + 4,
+    borderRadius: radii.pill,
+    paddingVertical: spacing.xs + 4,
     paddingHorizontal: spacing.md,
     borderWidth: 2,
-    borderColor: colors.tabletopEdge,
-    gap: spacing.md,
-  },
-  trayInfo: {
-    flex: 1,
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
   statusText: {
-    fontSize: 18,
-    fontWeight: '700',
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '800',
     color: colors.ink,
   },
   metaText: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 12,
+    fontWeight: '600',
     color: colors.inkMuted,
     fontVariant: ['tabular-nums'],
   },

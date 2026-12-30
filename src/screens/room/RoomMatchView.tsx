@@ -1,13 +1,12 @@
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { LudoBoard } from '@/components/board/LudoBoard';
-import { TactileDie } from '@/components/dice/TactileDie';
 import {
   ChallengePromptModal,
   formatPromptOutcomeStatus,
 } from '@/components/match/ChallengePromptModal';
 import { PodiumModal } from '@/components/match/PodiumModal';
-import { TurnHud, type OnlineSeatPresence } from '@/components/match/TurnHud';
+import { CornerPodRow, type OnlineSeatPresence } from '@/components/match/TurnHud';
 import type {
   GameEvent,
   MatchState,
@@ -112,7 +111,17 @@ export function RoomMatchView({
       ? (match.players.find((player) => player.id === match.rankings[0]) ?? activePlayer)
       : activePlayer;
   const activePalette = playerPalette[winnerPlayer.color];
-  const boardSize = Math.max(240, Math.min(width - spacing.md * 2 - 20, height * 0.48, 420));
+  const boardSize = Math.max(260, Math.min(width - 16, height * 0.56, 460));
+  const cornerDieProps = {
+    value: match.lastRoll,
+    disabled: dieDisabled,
+    rolling: isDieRolling,
+    rollNonce,
+    consecutiveSixes: match.consecutiveSixes,
+    forfeited: lastEvents.some((event) => event.type === 'turn_forfeited'),
+    onRoll,
+    onRollAnimationEnd: onDieAnimationEnd,
+  };
 
   const onlineSeats: Record<string, OnlineSeatPresence> = {};
   for (const seat of room.seats) {
@@ -171,13 +180,15 @@ export function RoomMatchView({
         </View>
       ) : null}
 
-      <TurnHud
+      <CornerPodRow
+        colors={['green', 'yellow']}
         players={match.players}
         pawns={match.pawns}
         currentPlayerIndex={match.currentPlayerIndex}
         rankings={match.rankings}
         phase={match.phase}
         onlineSeats={onlineSeats}
+        dieProps={cornerDieProps}
       />
 
       <View style={styles.boardArea}>
@@ -191,25 +202,26 @@ export function RoomMatchView({
         />
       </View>
 
-      <View style={[styles.tray, shadows.board]}>
-        <TactileDie
-          value={match.lastRoll}
-          accentColor={activePalette.fill}
-          disabled={dieDisabled}
-          rolling={isDieRolling}
-          rollNonce={rollNonce}
-          playerName={activePlayer.name}
-          onRoll={onRoll}
-          onRollAnimationEnd={onDieAnimationEnd}
-        />
-        <View style={styles.trayInfo}>
-          <Text style={styles.statusText}>{prompt}</Text>
-          <Text style={styles.metaText}>
-            {match.lastRoll === null
-              ? `Turns: ${match.turnCount}`
-              : `Last roll: ${match.lastRoll} · Turns: ${match.turnCount}`}
-          </Text>
-        </View>
+      <CornerPodRow
+        colors={['red', 'blue']}
+        players={match.players}
+        pawns={match.pawns}
+        currentPlayerIndex={match.currentPlayerIndex}
+        rankings={match.rankings}
+        phase={match.phase}
+        onlineSeats={onlineSeats}
+        dieProps={cornerDieProps}
+      />
+
+      <View style={[styles.statusBar, shadows.board, { borderColor: activePalette.fill }]}>
+        <Text style={styles.statusText} numberOfLines={1}>
+          {prompt}
+        </Text>
+        <Text style={styles.metaText}>
+          {match.lastRoll === null
+            ? `Turns: ${match.turnCount}`
+            : `Last: ${match.lastRoll} · T${match.turnCount}`}
+        </Text>
       </View>
 
       <PodiumModal
@@ -240,9 +252,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    gap: spacing.sm,
+    paddingHorizontal: spacing.xs + 4,
+    paddingVertical: spacing.xs + 2,
+    gap: spacing.xs + 2,
   },
   header: {
     flexDirection: 'row',
@@ -313,30 +325,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tray: {
+  statusBar: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     backgroundColor: colors.boardSurface,
-    borderRadius: radii.lg,
-    borderCurve: 'continuous',
-    paddingVertical: spacing.sm + 4,
+    borderRadius: radii.pill,
+    paddingVertical: spacing.xs + 4,
     paddingHorizontal: spacing.md,
     borderWidth: 2,
-    borderColor: colors.tabletopEdge,
-    gap: spacing.md,
-  },
-  trayInfo: {
-    flex: 1,
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
   statusText: {
-    fontSize: 18,
-    fontWeight: '700',
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '800',
     color: colors.ink,
   },
   metaText: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 12,
+    fontWeight: '600',
     color: colors.inkMuted,
     fontVariant: ['tabular-nums'],
   },

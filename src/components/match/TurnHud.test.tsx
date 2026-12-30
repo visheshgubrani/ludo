@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 
 import { FINISH_PROGRESS, createMatch } from '@/engine';
 
-import { TurnHud } from './TurnHud';
+import { CornerPodRow, TurnHud } from './TurnHud';
 
 describe('TurnHud', () => {
   it('renders 2 players with active indicator, CPU tag, and finished pawn progress', async () => {
@@ -102,5 +102,45 @@ describe('TurnHud', () => {
     expect(screen.getByText('You')).toBeOnTheScreen();
     expect(screen.getByText('Offline')).toBeOnTheScreen();
     expect(screen.getByText('Bot')).toBeOnTheScreen();
+  });
+
+  it('renders 3-player CornerPodRow with a single die inside the active player pod', async () => {
+    const match = createMatch({
+      seed: 4,
+      players: [
+        { id: 'p1', name: 'Red', color: 'red', kind: 'human' },
+        { id: 'p2', name: 'Green', color: 'green', kind: 'human' },
+        { id: 'p3', name: 'Yellow', color: 'yellow', kind: 'cpu' },
+      ],
+    });
+    const dieProps = { value: 4, onRoll: jest.fn() };
+
+    await render(
+      <>
+        <CornerPodRow
+          colors={['green', 'yellow']}
+          players={match.players}
+          pawns={match.pawns}
+          currentPlayerIndex={1}
+          rankings={[]}
+          phase="awaiting_roll"
+          dieProps={dieProps}
+        />
+        <CornerPodRow
+          colors={['red', 'blue']}
+          players={match.players}
+          pawns={match.pawns}
+          currentPlayerIndex={1}
+          rankings={[]}
+          phase="awaiting_roll"
+          dieProps={dieProps}
+        />
+      </>
+    );
+
+    expect(screen.getByTestId('hud-player-p1')).toBeOnTheScreen();
+    expect(screen.getByTestId('hud-player-p2')).toBeSelected();
+    expect(screen.getByTestId('hud-player-p3')).toBeOnTheScreen();
+    expect(screen.getAllByTestId('tactile-die')).toHaveLength(1);
   });
 });
