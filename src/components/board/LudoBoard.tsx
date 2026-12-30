@@ -1,24 +1,36 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 import {
   type GameEvent,
   type MatchState,
+  FINISH_PROGRESS,
   YARD_PROGRESS,
   getLegalMoves,
 } from '@/engine';
 import { colors, radii, shadows } from '@/theme/tokens';
 
 import { BoardGrid } from './BoardGrid';
-import { ActiveYardGlow, LandingPreviewLayer } from './BoardOverlays';
 import {
   BOARD_GRID_SIZE,
+  FINISH_ZONE_COORDS,
   OUTER_TILE_COORDS,
   computeBoardPawnLayouts,
+  getCaptureRewindWaypoints,
   getMoveWaypoints,
 } from './board-layout';
-import { CaptureBurst } from './CaptureBurst';
+import { ActiveYardGlow, LandingPreviewLayer } from './BoardOverlays';
+import { type BurstKind, CaptureBurst } from './CaptureBurst';
 import {
   type PawnMoveAnimation,
   DEPLOY_DURATION_MS,
@@ -41,7 +53,10 @@ interface BurstSpec {
   readonly x: number;
   readonly y: number;
   readonly delayMs: number;
+  readonly kind: BurstKind;
 }
+
+const SHAKE_EASE = Easing.bezier(0.23, 1, 0.32, 1);
 
 function hashSequenceKey(seed: number, turnCount: number, moveKey: string): number {
   let hash = (seed ^ (turnCount * 2654435761)) >>> 0;
@@ -63,6 +78,7 @@ export function LudoBoard({
   const activeSequenceRef = useRef<string | null>(null);
   const completedSequenceRef = useRef<string | null>(null);
   const onAnimationStateChangeRef = useRef(onAnimationStateChange);
+  const shakeX = useSharedValue(0);
 
   useEffect(() => {
     onAnimationStateChangeRef.current = onAnimationStateChange;
@@ -113,6 +129,7 @@ export function LudoBoard({
 
     const captures = lastEvents.filter((event) => event.type === 'pawn_captured');
     const isDeploy = moveEvent.fromProgress === YARD_PROGRESS;
+    const isFinish = moveEvent.toProgress === FINISH_PROGRESS;
     const waypoints = getMoveWaypoints(
       movedLayout.color,
       movedLayout.slotIndex,
@@ -145,11 +162,10 @@ export function LudoBoard({
       }
       animations.set(capture.capturedPawnId, {
         key: `${seqId}:cap:${capture.capturedPawnId}`,
-        waypoints: getMoveWaypoints(
+        waypoints: getCaptureRewindWaypoints(
           capturedLayout.color,
           capturedLayout.slotIndex,
-          0,
-          YARD_PROGRESS
+          capture.tile
         ),
         kind: 'captured_return',
         delayMs: attackerDurationMs,
@@ -166,11 +182,21 @@ export function LudoBoard({
           x: tileCoord.x,
           y: tileCoord.y,
           delayMs: attackerDurationMs,
+          kind: 'capture',
         };
       }
+    } else if (isFinish) {
+      const finishCoord = FINISH_ZONE_COORDS[movedLayout.color];
+      burst = {
+        key: hashSequenceKey(state.seed, state.turnCount, `${seqId}:home`),
+        x: finishCoord.x,
+        y: finishCoord.y,
+        delayMs: attackerDurationMs,
+        kind: 'home',
+      };
     }
 
-    return { seqId, animations, burst };
+    return { seqId, animations, burst, hasCapture: captures.length > 0, attackerDurationMs };
   }, [lastEvents, layoutByPawnId, reducedMotion, state.seed, state.turnCount]);
 
   useEffect(() => {
@@ -188,14 +214,37 @@ export function LudoBoard({
     if (activeSequenceRef.current !== sequencePlan.seqId) {
       activeSequenceRef.current = sequencePlan.seqId;
       onAnimationStateChangeRef.current?.(true);
+
+      if (sequencePlan.hasCapture && !reducedMotion) {
+        cancelAnimation(shakeX);
+        shakeX.set(
+          withDelay(
+            sequencePlan.attackerDurationMs,
+            withSequence(
+              withTiming(-5, { duration: 35, easing: SHAKE_EASE }),
+              withTiming(5, { duration: 45, easing: SHAKE_EASE }),
+              withTiming(-3, { duration: 40, easing: SHAKE_EASE }),
+              withTiming(3, { duration: 40, easing: SHAKE_EASE }),
+              withTiming(0, { duration: 40, easing: SHAKE_EASE })
+            )
+          )
+        );
+      }
     }
-  }, [sequencePlan]);
+  }, [sequencePlan, reducedMotion, shakeX]);
+
+  const frameShakeStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: shakeX.get() }],
+  }));
 
   const cellSize = boardSize / BOARD_GRID_SIZE;
   const pawnSize = Math.max(20, Math.round(cellSize * 0.92));
 
   return (
-    <View style={[styles.frame, shadows.board]} testID="ludo-board-frame">
+    <Animated.View
+      style={[styles.frame, shadows.board, frameShakeStyle]}
+      testID="ludo-board-frame"
+    >
       <View
         style={[
           styles.surface,
@@ -243,11 +292,12 @@ export function LudoBoard({
               centerY={sequencePlan.burst.y * boardSize}
               size={cellSize * 1.15}
               delayMs={sequencePlan.burst.delayMs}
+              kind={sequencePlan.burst.kind}
             />
           ) : null}
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

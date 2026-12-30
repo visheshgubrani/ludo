@@ -46,6 +46,7 @@ Exit result: pending
 | --- | --- | --- | --- |
 | P08 | Balanced pacing, anti-drought dice and auto-move | done | [plan](plans/P08-balanced-pacing-and-dice.md) |
 | P09 | Elevated board, corner pods, 3D pawns and tumbling die | done | [plan](plans/P09-elevated-board-pawns-dice.md) |
+| P10 | Cut drama, arrival-synced audio and podium stats | approved | [plan](plans/P10-cut-drama-audio-podium.md) |
 
 ## To check
 - [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
@@ -60,7 +61,7 @@ Exit result: pending
 - [ ] P09: play a Balanced 2P vs CPU and 4P match on Android → near-edge-to-edge board, corner pods align with yards, pawns cast grounded shadows, die cycles faces smoothly at 60 fps
 
 ## Next
-- P10: Full-drama capture rewind with hit-stop/shake/bursts, arrival-synced audio/haptics, and animated Victory/Defeat podium with stats.
+- None queued beyond P10; pick next from Backlog.
 
 ## Backlog
 

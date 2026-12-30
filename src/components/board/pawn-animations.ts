@@ -13,8 +13,13 @@ import type { BoardPoint } from './board-layout';
 
 export const STEP_DURATION_MS = 100;
 export const DEPLOY_DURATION_MS = 200;
+export const HIT_STOP_MS = 65;
 export const RETURN_DURATION_MS = 260;
 export const REDUCED_MOVE_DURATION_MS = 90;
+
+export function getCaptureRewindDurationMs(waypointCount: number): number {
+  return Math.max(260, Math.min(480, 220 + waypointCount * 6));
+}
 
 export type PawnMoveKind = 'hop' | 'deploy' | 'captured_return';
 
@@ -100,50 +105,56 @@ export function runPawnMoveAnimation(params: {
   }
 
   if (moveAnimation.kind === 'captured_return') {
-    const liftHeight = Math.round(size * 0.68);
-    tx.set(
-      withDelay(
-        moveAnimation.delayMs,
-        withTiming(targetX, { duration: RETURN_DURATION_MS, easing: EASE_OUT })
+    const waypoints = moveAnimation.waypoints;
+    const totalMs = getCaptureRewindDurationMs(waypoints.length);
+    const startDelay = moveAnimation.delayMs + HIT_STOP_MS;
+    const stepMs = Math.max(18, Math.round(totalMs / Math.max(1, waypoints.length)));
+    const xSteps = waypoints.map((wp, idx) =>
+      withTiming(idx === waypoints.length - 1 ? targetX : wp.x * boardSize - size / 2, {
+        duration: stepMs,
+        easing: EASE_IN_OUT,
+      })
+    );
+    const ySteps = waypoints.map((wp, idx) =>
+      withTiming(
+        idx === waypoints.length - 1 ? targetY : wp.y * boardSize - size / 2,
+        { duration: stepMs, easing: EASE_IN_OUT },
+        idx === waypoints.length - 1 ? notifyComplete : undefined
       )
     );
-    ty.set(
-      withDelay(
-        moveAnimation.delayMs,
-        withTiming(targetY, { duration: RETURN_DURATION_MS, easing: EASE_OUT }, notifyComplete)
-      )
-    );
+    tx.set(withDelay(startDelay, withSequence(...xSteps)));
+    ty.set(withDelay(startDelay, withSequence(...ySteps)));
     liftY.set(
       withDelay(
-        moveAnimation.delayMs,
+        startDelay,
         withSequence(
-          withTiming(-liftHeight, { duration: RETURN_DURATION_MS * 0.45, easing: EASE_OUT }),
-          withTiming(0, { duration: RETURN_DURATION_MS * 0.55, easing: EASE_OUT })
+          withTiming(-Math.round(size * 0.45), { duration: totalMs * 0.35, easing: EASE_OUT }),
+          withTiming(0, { duration: totalMs * 0.65, easing: EASE_OUT })
         )
       )
     );
     hopScaleX.set(
       withDelay(
-        moveAnimation.delayMs,
+        startDelay,
         withSequence(
-          withTiming(0.88, { duration: RETURN_DURATION_MS * 0.4, easing: EASE_OUT }),
-          withSpring(1, { duration: RETURN_DURATION_MS * 0.6, dampingRatio: 0.7 })
+          withTiming(0.84, { duration: totalMs * 0.5, easing: EASE_OUT }),
+          withSpring(1, { duration: totalMs * 0.5, dampingRatio: 0.72 })
         )
       )
     );
     hopScaleY.set(
       withDelay(
-        moveAnimation.delayMs,
+        startDelay,
         withSequence(
-          withTiming(1.16, { duration: RETURN_DURATION_MS * 0.4, easing: EASE_OUT }),
-          withSpring(1, { duration: RETURN_DURATION_MS * 0.6, dampingRatio: 0.7 })
+          withTiming(0.84, { duration: totalMs * 0.5, easing: EASE_OUT }),
+          withSpring(1, { duration: totalMs * 0.5, dampingRatio: 0.72 })
         )
       )
     );
     scale.set(
       withDelay(
-        moveAnimation.delayMs,
-        withSpring(stackScale, { duration: RETURN_DURATION_MS, dampingRatio: 0.85 })
+        startDelay,
+        withSpring(stackScale, { duration: totalMs, dampingRatio: 0.85 })
       )
     );
     return;

@@ -19,6 +19,7 @@ import {
   OUTER_TILE_COORDS,
   YARD_SLOT_COORDS,
   computeBoardPawnLayouts,
+  getCaptureRewindWaypoints,
   getMoveWaypoints,
   getPawnBasePosition,
   toGridCell,
@@ -227,5 +228,13 @@ describe('board-layout', () => {
       expect(opp.isSelectable).toBe(false);
       expect(legal.zIndex).toBeGreaterThan(opp.zIndex);
     }
+  });
+
+  it('builds reverse outer-track rewind waypoints ending at the victim yard slot', () => {
+    const waypoints = getCaptureRewindWaypoints('yellow', 2, 30);
+    // Yellow starts at outer tile 26, so tile 30 is progress 4 -> returns past 3,2,1,0 then yard.
+    expect(waypoints.length).toBeGreaterThanOrEqual(4);
+    expect(waypoints[waypoints.length - 1]).toEqual(YARD_SLOT_COORDS.yellow[2]);
+    expect(waypoints[waypoints.length - 2]).toEqual(OUTER_TILE_COORDS[26]);
   });
 });

@@ -261,6 +261,7 @@ describe('LudoBoard', () => {
     );
 
     expect(screen.getByTestId('capture-burst-ring')).toBeOnTheScreen();
+    expect(screen.getByTestId('capture-burst-label')).toHaveTextContent('CUT!');
     expect(delaySpy).toHaveBeenCalledWith(4 * STEP_DURATION_MS, expect.anything());
     expect(onAnimationStateChange).toHaveBeenCalledWith(false);
     expect(onAnimationStateChange).toHaveBeenCalledTimes(1);

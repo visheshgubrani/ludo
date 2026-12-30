@@ -5,6 +5,7 @@ import {
   FINISH_PROGRESS,
   SAFE_TILES,
   START_TILES,
+  TRACK_LENGTH,
   YARD_PROGRESS,
   getHomeColumnIndex,
   getOuterTile,
@@ -237,6 +238,26 @@ export function getMoveWaypoints(
     return waypoints;
   }
   return [getPawnBasePosition(color, slotIndex, toProgress)];
+}
+
+/** Reverse outer-track waypoints from a captured tile back to the victim's start tile and yard slot. */
+export function getCaptureRewindWaypoints(
+  color: PlayerColor,
+  slotIndex: number,
+  capturedTile: number
+): readonly BoardPoint[] {
+  const fromProgress = (capturedTile - START_TILES[color] + TRACK_LENGTH) % TRACK_LENGTH;
+  const waypoints: BoardPoint[] = [];
+  // Sample cleanly if the rewind distance is long so reverse motion stays crisp and smooth.
+  const stride = fromProgress > 18 ? 3 : fromProgress > 10 ? 2 : 1;
+  for (let step = fromProgress - stride; step > 0; step -= stride) {
+    waypoints.push(getPawnBasePosition(color, slotIndex, step));
+  }
+  if (fromProgress > 0) {
+    waypoints.push(getPawnBasePosition(color, slotIndex, 0));
+  }
+  waypoints.push(getPawnBasePosition(color, slotIndex, YARD_PROGRESS));
+  return waypoints;
 }
 
 export function getPawnSlotIndex(pawn: PawnState, fallbackIndex: number): number {

@@ -9,7 +9,7 @@ export const CPU_DELAYS_MS = {
 } as const;
 
 export const DIE_WATCHDOG_MS = 1200;
-export const BOARD_WATCHDOG_MS = 2600;
+export const BOARD_WATCHDOG_MS = 3400;
 export const FORCED_MOVE_DELAY_MS = 180;
 export const REDUCED_FORCED_MOVE_DELAY_MS = 60;
 
