@@ -180,38 +180,40 @@ export function RoomMatchView({
         </View>
       ) : null}
 
-      <CornerPodRow
-        colors={['green', 'yellow']}
-        players={match.players}
-        pawns={match.pawns}
-        currentPlayerIndex={match.currentPlayerIndex}
-        rankings={match.rankings}
-        phase={match.phase}
-        onlineSeats={onlineSeats}
-        dieProps={cornerDieProps}
-      />
+      <View style={styles.tabletopGroup}>
+        <CornerPodRow
+          colors={['green', 'yellow']}
+          players={match.players}
+          pawns={match.pawns}
+          currentPlayerIndex={match.currentPlayerIndex}
+          rankings={match.rankings}
+          phase={match.phase}
+          onlineSeats={onlineSeats}
+          dieProps={cornerDieProps}
+        />
 
-      <View style={styles.boardArea}>
-        <LudoBoard
-          state={match}
-          boardSize={boardSize}
-          lastEvents={lastEvents}
-          onSelectPawn={onSelectPawn}
-          onAnimationStateChange={onBoardAnimationStateChange}
-          disabled={boardDisabled}
+        <View style={styles.boardArea}>
+          <LudoBoard
+            state={match}
+            boardSize={boardSize}
+            lastEvents={lastEvents}
+            onSelectPawn={onSelectPawn}
+            onAnimationStateChange={onBoardAnimationStateChange}
+            disabled={boardDisabled}
+          />
+        </View>
+
+        <CornerPodRow
+          colors={['red', 'blue']}
+          players={match.players}
+          pawns={match.pawns}
+          currentPlayerIndex={match.currentPlayerIndex}
+          rankings={match.rankings}
+          phase={match.phase}
+          onlineSeats={onlineSeats}
+          dieProps={cornerDieProps}
         />
       </View>
-
-      <CornerPodRow
-        colors={['red', 'blue']}
-        players={match.players}
-        pawns={match.pawns}
-        currentPlayerIndex={match.currentPlayerIndex}
-        rankings={match.rankings}
-        phase={match.phase}
-        onlineSeats={onlineSeats}
-        dieProps={cornerDieProps}
-      />
 
       <View style={[styles.statusBar, shadows.board, { borderColor: activePalette.fill }]}>
         <Text style={styles.statusText} numberOfLines={1}>
@@ -322,8 +324,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.redDark,
   },
-  boardArea: {
+  tabletopGroup: {
     flex: 1,
+    justifyContent: 'center',
+    gap: spacing.sm + 2,
+  },
+  boardArea: {
     alignItems: 'center',
     justifyContent: 'center',
   },

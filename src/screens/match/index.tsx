@@ -141,14 +141,16 @@ export function MatchScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
         <View style={styles.header}>
-          <Pressable
-            role="button"
-            aria-label="Back to lobby"
-            onPress={() => router.replace({ pathname: '/', params: { skipAutoResume: '1' } })}
-            style={({ pressed }) => [styles.headerButton, pressed && styles.buttonPressed]}
-          >
-            <Text style={styles.headerButtonText}>Lobby</Text>
-          </Pressable>
+          <View style={styles.headerSide}>
+            <Pressable
+              role="button"
+              aria-label="Back to lobby"
+              onPress={() => router.replace({ pathname: '/', params: { skipAutoResume: '1' } })}
+              style={({ pressed }) => [styles.headerButton, pressed && styles.buttonPressed]}
+            >
+              <Text style={styles.headerButtonText}>Lobby</Text>
+            </Pressable>
+          </View>
 
           <View style={styles.titleBlock}>
             <Text role="heading" style={styles.title}>
@@ -170,7 +172,7 @@ export function MatchScreen() {
             </View>
           </View>
 
-          <View style={styles.headerActions}>
+          <View style={styles.headerSideRight}>
             <Pressable
               role="button"
               aria-label="Open settings"
@@ -191,36 +193,38 @@ export function MatchScreen() {
           </View>
         </View>
 
-        <CornerPodRow
-          colors={['green', 'yellow']}
-          players={match.players}
-          pawns={match.pawns}
-          currentPlayerIndex={match.currentPlayerIndex}
-          rankings={match.rankings}
-          phase={match.phase}
-          dieProps={cornerDieProps}
-        />
+        <View style={styles.tabletopGroup}>
+          <CornerPodRow
+            colors={['green', 'yellow']}
+            players={match.players}
+            pawns={match.pawns}
+            currentPlayerIndex={match.currentPlayerIndex}
+            rankings={match.rankings}
+            phase={match.phase}
+            dieProps={cornerDieProps}
+          />
 
-        <View style={styles.boardArea}>
-          <LudoBoard
-            state={match}
-            boardSize={boardSize}
-            lastEvents={lastEvents}
-            onSelectPawn={selectPawn}
-            onAnimationStateChange={handleBoardAnimationStateChange}
-            disabled={boardDisabled}
+          <View style={styles.boardArea}>
+            <LudoBoard
+              state={match}
+              boardSize={boardSize}
+              lastEvents={lastEvents}
+              onSelectPawn={selectPawn}
+              onAnimationStateChange={handleBoardAnimationStateChange}
+              disabled={boardDisabled}
+            />
+          </View>
+
+          <CornerPodRow
+            colors={['red', 'blue']}
+            players={match.players}
+            pawns={match.pawns}
+            currentPlayerIndex={match.currentPlayerIndex}
+            rankings={match.rankings}
+            phase={match.phase}
+            dieProps={cornerDieProps}
           />
         </View>
-
-        <CornerPodRow
-          colors={['red', 'blue']}
-          players={match.players}
-          pawns={match.pawns}
-          currentPlayerIndex={match.currentPlayerIndex}
-          rankings={match.rankings}
-          phase={match.phase}
-          dieProps={cornerDieProps}
-        />
 
         <View
           style={[
@@ -331,14 +335,22 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.blueDark,
   },
-  headerActions: {
+  headerSide: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-start',
+  },
+  headerSideRight: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
     gap: spacing.xs + 2,
   },
   headerButton: {
     minHeight: 44,
-    paddingHorizontal: spacing.sm + 4,
+    paddingHorizontal: spacing.sm + 2,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -351,8 +363,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.ink,
   },
-  boardArea: {
+  tabletopGroup: {
     flex: 1,
+    justifyContent: 'center',
+    gap: spacing.sm + 2,
+  },
+  boardArea: {
     alignItems: 'center',
     justifyContent: 'center',
   },

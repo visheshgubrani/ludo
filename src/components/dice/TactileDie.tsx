@@ -10,7 +10,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Rect } from 'react-native-svg';
+import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { colors, radii, shadows } from '@/theme/tokens';
@@ -98,16 +98,30 @@ function DieFaceSvg({ value, size }: { readonly value: number | null; readonly s
         stroke="rgba(255, 255, 255, 0.78)"
         strokeWidth={2.5}
       />
-      {pips.map(([cx, cy]) => (
-        <Circle
-          key={`${cx}-${cy}`}
-          testID="die-pip"
-          cx={cx}
-          cy={cy}
-          r={9}
-          fill={value === 6 ? colors.red : colors.ink}
-        />
-      ))}
+      {value === null ? (
+        <SvgText
+          x={50}
+          y={58}
+          textAnchor="middle"
+          fontSize={22}
+          fontWeight="800"
+          fill={colors.inkMuted}
+          letterSpacing={1}
+        >
+          ROLL
+        </SvgText>
+      ) : (
+        pips.map(([cx, cy]) => (
+          <Circle
+            key={`${cx}-${cy}`}
+            testID="die-pip"
+            cx={cx}
+            cy={cy}
+            r={9}
+            fill={value === 6 ? colors.red : colors.ink}
+          />
+        ))
+      )}
     </Svg>
   );
 }
