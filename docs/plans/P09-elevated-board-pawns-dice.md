@@ -40,7 +40,7 @@ Existing board R1–R2, R6, R8 and match R1–R4, R6–R10 keep holding.
   Done when: C2 holds with board tests verifying preview markers (normal, cut, safe, finish) and active-yard glow.
 - [x] P09-T03 Sculpt 3D pin pawns with detached grounded shadows and hops
   Done when: C3 holds with tests for detached shadow, `STEP_DURATION_MS = 100`, reduced motion, and stacked `hitSlop`.
-- [ ] P09-T04 Upgrade TactileDie with face cycling, 6-flare, and streak pips
+- [x] P09-T04 Upgrade TactileDie with face cycling, 6-flare, and streak pips
   Done when: C4 holds with tests for face-cycling cleanup, streak pips, forfeit shake, compact mode, and reduced motion.
 - [ ] P09-T05 Build 4-corner player pods and expand board in Match and Room
   Done when: C5 holds with Jest tests, plus `pnpm check:full`, `phase_diff.py`, and `check_docs.py` pass.

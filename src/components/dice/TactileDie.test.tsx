@@ -68,8 +68,8 @@ describe('TactileDie', () => {
 
     expect(screen.getByLabelText("Die shows 6, Player 2's turn")).toBeDisabled();
     expect(timingSpy).toHaveBeenCalledWith(
-      -16,
-      expect.objectContaining({ duration: DIE_TUMBLE_DURATION_MS * 0.35 })
+      -18,
+      expect.objectContaining({ duration: DIE_TUMBLE_DURATION_MS * 0.36 })
     );
     expect(springSpy).toHaveBeenCalledWith(1, expect.anything(), expect.any(Function));
     expect(onEnd).toHaveBeenCalledTimes(1);
@@ -96,7 +96,7 @@ describe('TactileDie', () => {
       expect.objectContaining({ duration: REDUCED_DIE_DURATION_MS - 40 }),
       expect.any(Function)
     );
-    expect(timingSpy).not.toHaveBeenCalledWith(-16, expect.anything());
+    expect(timingSpy).not.toHaveBeenCalledWith(-18, expect.anything());
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 
@@ -111,7 +111,7 @@ describe('TactileDie', () => {
         set: (next: unknown) => void;
         value: number;
       };
-      const slot = renderCall % 4;
+      const slot = renderCall % 7;
       renderCall += 1;
       sharedValueSlots[slot] = sv;
       return sv as unknown as ReturnType<typeof Reanimated.useSharedValue>;
@@ -130,7 +130,7 @@ describe('TactileDie', () => {
       />
     );
 
-    expect(sharedValueSlots.map((sv) => sv.get())).not.toEqual([0, 0, 1, 1]);
+    expect(sharedValueSlots.map((sv) => sv.get())).not.toEqual([0, 0, 0, 1, 1, 1, 0]);
     cancelSpy.mockClear();
 
     await rerender(
@@ -144,6 +144,44 @@ describe('TactileDie', () => {
     );
 
     expect(cancelSpy).toHaveBeenCalled();
-    expect(sharedValueSlots.map((sv) => sv.get())).toEqual([0, 0, 1, 1]);
+    expect(sharedValueSlots.map((sv) => sv.get())).toEqual([0, 0, 0, 1, 1, 1, 0]);
+  });
+
+  it('shows triple-6 streak pips, compact sizing, and cleans up face-cycling interval on unmount', async () => {
+    jest.useFakeTimers();
+    const clearSpy = jest.spyOn(globalThis, 'clearInterval');
+    try {
+      const { rerender, unmount } = await render(
+        <TactileDie
+          value={6}
+          accentColor={colors.red}
+          consecutiveSixes={2}
+          compact
+          rolling
+          rollNonce={7}
+          onRoll={jest.fn()}
+        />
+      );
+      expect(screen.getByTestId('die-streak-pips')).toBeTruthy();
+      expect(screen.getByTestId('die-six-flare')).toBeTruthy();
+
+      await rerender(
+        <TactileDie
+          value={6}
+          accentColor={colors.red}
+          consecutiveSixes={0}
+          compact
+          rolling={false}
+          rollNonce={7}
+          onRoll={jest.fn()}
+        />
+      );
+      expect(screen.queryByTestId('die-streak-pips')).toBeNull();
+      expect(clearSpy).toHaveBeenCalled();
+      await unmount();
+    } finally {
+      clearSpy.mockRestore();
+      jest.useRealTimers();
+    }
   });
 });
