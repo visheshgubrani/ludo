@@ -469,6 +469,9 @@ describe('LudoBoard', () => {
       <LudoBoard state={state} boardSize={320} onSelectPawn={jest.fn()} />
     );
     expect(screen.getByTestId('active-yard-glow-red')).toBeTruthy();
+    expect(screen.getByTestId('shadow-red-0')).toBeTruthy();
+    expect(STEP_DURATION_MS).toBe(100);
+    expect(DEPLOY_DURATION_MS).toBe(200);
     expect(screen.getByTestId('landing-preview-layer')).toBeTruthy();
     expect(screen.getByTestId('landing-preview-cut')).toBeTruthy();
     expect(screen.getByTestId('landing-preview-normal')).toBeTruthy();

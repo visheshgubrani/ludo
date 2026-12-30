@@ -38,7 +38,7 @@ Existing board R1–R2, R6, R8 and match R1–R4, R6–R10 keep holding.
   Done when: C1 holds, all files <400 lines, and existing board tests pass unchanged.
 - [x] P09-T02 Elevate board SVG, add active-yard glow and landing previews
   Done when: C2 holds with board tests verifying preview markers (normal, cut, safe, finish) and active-yard glow.
-- [ ] P09-T03 Sculpt 3D pin pawns with detached grounded shadows and hops
+- [x] P09-T03 Sculpt 3D pin pawns with detached grounded shadows and hops
   Done when: C3 holds with tests for detached shadow, `STEP_DURATION_MS = 100`, reduced motion, and stacked `hitSlop`.
 - [ ] P09-T04 Upgrade TactileDie with face cycling, 6-flare, and streak pips
   Done when: C4 holds with tests for face-cycling cleanup, streak pips, forfeit shake, compact mode, and reduced motion.
