@@ -14,7 +14,6 @@ import type { BoardPoint } from './board-layout';
 export const STEP_DURATION_MS = 100;
 export const DEPLOY_DURATION_MS = 200;
 export const HIT_STOP_MS = 65;
-export const RETURN_DURATION_MS = 260;
 export const REDUCED_MOVE_DURATION_MS = 90;
 
 export function getCaptureRewindDurationMs(waypointCount: number): number {

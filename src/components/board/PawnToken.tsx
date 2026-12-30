@@ -20,7 +20,6 @@ import {
   type PawnMoveAnimation,
   type PawnMoveKind,
   REDUCED_MOVE_DURATION_MS,
-  RETURN_DURATION_MS,
   STEP_DURATION_MS,
   runPawnMoveAnimation,
 } from './pawn-animations';
@@ -29,7 +28,6 @@ import { PawnGraphic } from './PawnGraphic';
 export {
   DEPLOY_DURATION_MS,
   REDUCED_MOVE_DURATION_MS,
-  RETURN_DURATION_MS,
   STEP_DURATION_MS,
 };
 export type { PawnMoveAnimation, PawnMoveKind };

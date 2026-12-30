@@ -40,6 +40,8 @@ Existing board R1–R5, R7 and engine/rooms/match/storage rules keep holding.
   Done when: C3 holds with fake-timer Jest tests verifying delayed capture/finish cues, per-hop cadence, and cancellation on dispose/mute.
 - [x] P10-T03 Add yard rank crowns and Victory/Defeat podium stats
   Done when: C4 holds with Jest tests, plus `pnpm check:full`, `phase_diff.py`, and `check_docs.py` pass.
+- [ ] P10-T04 Fix review findings
+  Done when: `LudoBoard` cancels/resets `shakeX` on clear/unmount, `PodiumModal` cancels `emblemScale` on close/unmount, and `sound-haptics.test.ts` covers `dispose()` and batch-override cancellation; `pnpm check` passes.
 
 ## Acceptance
 Auto:
@@ -54,3 +56,12 @@ Manual:
 ### Ready for review · 2026-12-30
 `pnpm check:full` passed (28 Jest suites / 303 tests, 6 `workerd` suites / 29 tests, Worker dry-run, Android Hermes 4.6 MB).
 Phase diff: reverse-track capture rewind uses clamped `260–480 ms` with `65 ms` hit-stop; audio/haptics are timer-scheduled in `sound-haptics.ts` with clean teardown; `PodiumModal` frames perspective-aware Victory/Defeat with confetti gated on `reducedMotion` and per-player match stats.
+
+### Review · 2026-12-30
+By: fresh subagent
+- `src/components/board/LudoBoard.tsx` `useEffect` — `shakeX` isn't cancelled/reset when `sequencePlan` clears or on unmount — cancel and reset to `0` → P10-T04
+- `src/feedback/sound-haptics.test.ts` — cancellation test checks mute only, missing `dispose()` and new-move batch override — add both cases → P10-T04
+- `src/components/match/PodiumModal.tsx` `useEffect` — `emblemScale` isn't cancelled on close/unmount — call `cancelAnimation` → P10-T04
+- `src/components/board/pawn-animations.ts` & `PawnToken.tsx` `RETURN_DURATION_MS` — unused constant replaced by `getCaptureRewindDurationMs` — deleted → fixed
+- `src/components/match/PodiumModal.tsx` (430 lines) — single-concern modal JSX + confetti + StyleSheet, split if adding sections → backlog
+- Process note: plan committed pre-approved and `P10-T01` edited `docs/ROADMAP.md` (already in history; noted only)
