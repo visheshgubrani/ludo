@@ -218,6 +218,49 @@ function isValidPendingTurn(
   return true;
 }
 
+function isNonNegativeInt(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0;
+}
+
+function isValidOptionalDrought(value: unknown, playerColors: Map<string, PlayerColor>): boolean {
+  if (value === undefined) {
+    return true;
+  }
+  if (!isRecord(value)) {
+    return false;
+  }
+  for (const [id, count] of Object.entries(value)) {
+    if (!playerColors.has(id) || !isNonNegativeInt(count)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isValidOptionalStats(value: unknown, playerColors: Map<string, PlayerColor>): boolean {
+  if (value === undefined) {
+    return true;
+  }
+  if (!isRecord(value)) {
+    return false;
+  }
+  for (const [id, entry] of Object.entries(value)) {
+    if (!playerColors.has(id) || !isRecord(entry)) {
+      return false;
+    }
+    if (
+      !isNonNegativeInt(entry.rolls) ||
+      !isNonNegativeInt(entry.sixes) ||
+      !isNonNegativeInt(entry.captures) ||
+      !isNonNegativeInt(entry.timesCaptured) ||
+      !isNonNegativeInt(entry.pawnsFinished)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function isMatchState(value: unknown): value is MatchState {
   if (!isRecord(value)) {
     return false;
@@ -229,6 +272,9 @@ export function isMatchState(value: unknown): value is MatchState {
     !Number.isInteger(value.turnCount) ||
     (value.turnCount as number) < 0 ||
     !isNonEmptyTrimmedString(value.variantId) ||
+    (value.pacingMode !== undefined &&
+      value.pacingMode !== 'balanced' &&
+      value.pacingMode !== 'classic') ||
     typeof value.phase !== 'string' ||
     !VALID_PHASES.has(value.phase as MatchPhase)
   ) {
@@ -238,6 +284,12 @@ export function isMatchState(value: unknown): value is MatchState {
   const phase = value.phase as MatchPhase;
   const playerColors = validatePlayers(value.players);
   if (playerColors === null) {
+    return false;
+  }
+  if (
+    !isValidOptionalDrought(value.droughtByPlayer, playerColors) ||
+    !isValidOptionalStats(value.statsByPlayer, playerColors)
+  ) {
     return false;
   }
   const finishedPlayers = validatePawns(value.pawns, playerColors);

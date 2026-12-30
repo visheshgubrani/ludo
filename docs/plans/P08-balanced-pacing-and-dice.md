@@ -40,7 +40,7 @@ Invariants I01, I02 and existing engine/rooms/match/storage rules keep holding.
 ## Tasks
 - [x] P08-T01 Extract timer helpers from match-controller
   Done when: `src/state/match-timers.ts` owns timer constants/helpers, `match-controller.ts` is <400 lines, and existing tests pass with no behavior change.
-- [ ] P08-T02 Add balanced pacing, anti-drought dice, stats, and forced-move helper
+- [x] P08-T02 Add balanced pacing, anti-drought dice, stats, and forced-move helper
   Done when: C1–C5 hold with unit/statistical/legacy-snapshot tests and I01 stays green.
 - [ ] P08-T03 Sync pacingMode through room protocol and Durable Object SQLite
   Done when: C6 holds with protocol and `workerd` tests including legacy `room_meta` migration and I02 stays green.

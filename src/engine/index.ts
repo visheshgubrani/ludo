@@ -15,7 +15,14 @@ export {
   isSafeTile,
 } from './board';
 export { chooseCpuMove } from './cpu';
-export { applyMove, createMatch, getLegalMoves, resolvePrompt, rollDice } from './game';
+export {
+  applyMove,
+  createMatch,
+  getForcedMovePawnId,
+  getLegalMoves,
+  resolvePrompt,
+  rollDice,
+} from './game';
 export {
   DARE_DECK,
   TRUTH_DECK,
@@ -44,12 +51,14 @@ export type {
   LegalMove,
   MatchPhase,
   MatchState,
+  PacingMode,
   PawnState,
   PendingPrompt,
   PendingTurn,
   PlayerColor,
   PlayerConfig,
   PlayerKind,
+  PlayerMatchStats,
   PlayerState,
   PromptResolution,
   VariantRules,

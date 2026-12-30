@@ -12,6 +12,16 @@ export type PlayerColor = 'red' | 'green' | 'yellow' | 'blue';
 
 export type PlayerKind = 'human' | 'cpu';
 
+export type PacingMode = 'balanced' | 'classic';
+
+export interface PlayerMatchStats {
+  readonly rolls: number;
+  readonly sixes: number;
+  readonly captures: number;
+  readonly timesCaptured: number;
+  readonly pawnsFinished: number;
+}
+
 export interface PlayerConfig {
   readonly id: string;
   readonly name: string;
@@ -23,6 +33,7 @@ export interface CreateMatchConfig {
   readonly seed: number;
   readonly players: readonly PlayerConfig[];
   readonly variantId?: string;
+  readonly pacingMode?: PacingMode;
 }
 
 export interface PlayerState {
@@ -71,6 +82,9 @@ export interface MatchState {
   readonly rngState: number;
   readonly turnCount: number;
   readonly variantId: string;
+  readonly pacingMode?: PacingMode;
+  readonly droughtByPlayer?: Readonly<Record<string, number>>;
+  readonly statsByPlayer?: Readonly<Record<string, PlayerMatchStats>>;
   readonly phase: MatchPhase;
   readonly players: readonly PlayerState[];
   readonly pawns: readonly PawnState[];
