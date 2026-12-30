@@ -44,7 +44,7 @@ Exit result: pending
 
 | ID | Phase | Status | Plan |
 | --- | --- | --- | --- |
-| P08 | Balanced pacing, anti-drought dice and auto-move | approved | [plan](plans/P08-balanced-pacing-and-dice.md) |
+| P08 | Balanced pacing, anti-drought dice and auto-move | done | [plan](plans/P08-balanced-pacing-and-dice.md) |
 
 ## To check
 - [ ] P01: launch the app on an Android emulator or device, tap Roll, force-close and reopen → the last rolled die value is restored with smooth animation
@@ -55,6 +55,7 @@ Exit result: pending
 - [ ] P06: run `pnpm --filter ludo-server dev` with two devices at `EXPO_PUBLIC_ROOM_SERVER_URL`, create/join a 6-char room, play turns, test <60 s and >60 s drops, and finish → rolls/hops sync, <60 s restores seat, >60 s triggers Bot takeover and reclaim
 - [ ] P07: local Truth-or-Dare — capture a human pawn, force-close mid-prompt, reopen, resolve → prompt restores and attacker gets bonus roll
 - [ ] P07: online Truth-or-Dare (2 devices) — trigger capture, verify actor vs spectator modal/countdown, resolve one and let another time out at 60 s → both sync cleanly
+- [ ] P08: start a Balanced 2P vs CPU match on Android → 1 pawn starts on tile 0, forced moves auto-play smoothly, zero >4-turn yard droughts
 
 ## Next
 - P09: Elevated tactile board, 4-corner player pods, sculpted 3D pin pawns with grounded shadows, and face-cycling tumbling die.
@@ -76,4 +77,7 @@ Exit result: pending
 - S3 Align player-count toggle ARIA roles (`tablist` vs `radiogroup`/`radio`) in `LobbyScreen` (P04 review, 2026-12-28)
 - S3 Add explicit 3-player HUD test case in `src/components/match/TurnHud.test.tsx` (P04 review, 2026-12-28)
 - S3 Strip C1 control and bidi override chars in `src/protocol/validate.ts` `sanitizeNickname` (P05 review, 2026-12-28)
-- Split `src/state/match-controller.ts` (495 lines) and `src/components/match/ChallengePromptModal.tsx` (462 lines) before adding another variant (P07 review, 2026-12-28)
+- Split `src/components/match/ChallengePromptModal.tsx` (462 lines) before adding another variant (P07 review, 2026-12-28)
+- Split `src/engine/game.ts` (715 lines), `src/state/match-controller.ts` (432 lines), and `server/src/room-do.ts` (400 lines) before adding more rules or DO handlers (P08 review, 2026-12-30)
+- Remove redundant `deploysFromYard` branch in `src/engine/game.ts` `getForcedMovePawnId` (P08 review, 2026-12-30)
+- Add explicit remote-seat, disconnect, and manual-tap cancellation cases for forced auto-move in `src/state/online-room-controller.test.tsx` (P08 review, 2026-12-30)

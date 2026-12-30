@@ -71,3 +71,8 @@ By: fresh subagent
 - `src/state/online-room-controller.test.tsx` — add explicit remote-seat, disconnect, and manual-tap cancellation cases for forced auto-move → backlog
 - `src/engine/validate.ts` & `src/protocol/server-validate.ts` — duplicate `isNonNegativeInt` — accepted to preserve I01/I02 purity boundaries → backlog
 - `docs/plans/P08-balanced-pacing-and-dice.md` — plan committed already approved instead of pending/approve split; accepted since user approved all tasks → backlog
+
+### Outcome · 2026-12-30
+Delivered: Balanced pacing mode (1 pawn deployed, anti-drought yard/stall dice, per-player stats, forced single-move auto-play, tuned CPU delays), DO SQLite `pacing_mode` sync with legacy migration, and Balanced/Classic pace selectors and badges across Lobby, Resume, Waiting Room, and Match.
+Specs: engine R2 changed, R14–R17 added; rooms R1 and R6 changed; match R1, R3, and R9 changed.
+Manual: 1 to check
