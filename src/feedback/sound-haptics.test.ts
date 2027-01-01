@@ -2,6 +2,7 @@ import * as Audio from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 
 import type { GameEvent } from '@/engine';
+import { createSeededRandom } from '@/engine/test-helpers';
 
 import { createMatchFeedback } from './sound-haptics';
 
@@ -147,6 +148,57 @@ describe('sound-haptics', () => {
       expect(players[2].play).not.toHaveBeenCalled();
       expect(Haptics.impactAsync).not.toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Heavy);
       superseded.dispose();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('never plays deferred capture/home cues after any generated cancel action', () => {
+    jest.useFakeTimers();
+    try {
+      const random = createSeededRandom(0xfeed);
+      const deferredBatch: GameEvent[] = [
+        { type: 'pawn_moved', playerId: 'p1', pawnId: 'red-0', fromProgress: 0, toProgress: 4 },
+        {
+          type: 'pawn_captured',
+          attackerPlayerId: 'p1',
+          attackerPawnId: 'red-0',
+          capturedPlayerId: 'p2',
+          capturedPawnId: 'yellow-0',
+          tile: 4,
+        },
+        { type: 'player_finished', playerId: 'p1', rank: 1 },
+      ];
+
+      for (let run = 0; run < 24; run += 1) {
+        jest.clearAllMocks();
+        players.length = 0;
+        const feedback = createMatchFeedback();
+        feedback.playEvents(deferredBatch);
+
+        const cancelAction = Math.floor(random() * 3);
+        if (cancelAction === 0) {
+          feedback.setSoundEnabled(false);
+        } else if (cancelAction === 1) {
+          feedback.dispose();
+        } else {
+          feedback.playEvents([
+            { type: 'pawn_moved', playerId: 'p1', pawnId: 'red-1', fromProgress: 0, toProgress: 1 },
+          ]);
+        }
+
+        const capturePlayer = players[2];
+        const finishPlayer = players[3];
+        jest.advanceTimersByTime(1000);
+
+        expect(capturePlayer.play).not.toHaveBeenCalled();
+        expect(finishPlayer.play).not.toHaveBeenCalled();
+        expect(Haptics.impactAsync).not.toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Heavy);
+        expect(Haptics.notificationAsync).not.toHaveBeenCalledWith(
+          Haptics.NotificationFeedbackType.Success
+        );
+        feedback.dispose();
+      }
     } finally {
       jest.useRealTimers();
     }
