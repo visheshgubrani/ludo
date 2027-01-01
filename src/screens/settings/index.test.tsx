@@ -42,7 +42,7 @@ describe('SettingsScreen', () => {
 
     await fireEvent(soundSwitch, 'valueChange', false);
     await fireEvent(hapticsSwitch, 'valueChange', true);
-    await user.press(screen.getByRole('button', { name: 'Fast CPU speed' }));
+    await user.press(screen.getByRole('radio', { name: 'Fast CPU speed' }));
 
     expect(await loadUserSettings()).toEqual({
       version: 1,

@@ -255,13 +255,13 @@ export function LobbyScreen() {
             onDiscard={() => void handleDiscardSaved()}
           />
         ) : null}
-        <View style={styles.modeSwitch} role="tablist">
+        <View style={styles.modeSwitch} role="radiogroup" accessibilityLabel="Game mode">
           {(['local', 'online'] as const).map((option) => {
             const selected = mode === option;
             return (
               <Pressable
                 key={option}
-                role="button"
+                role="radio"
                 aria-label={option === 'local' ? 'Local mode' : 'Online mode'}
                 aria-checked={selected}
                 accessibilityState={{ checked: selected }}

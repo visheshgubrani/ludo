@@ -70,13 +70,13 @@ export function SettingsScreen() {
               <Text style={styles.label}>CPU Speed</Text>
               <Text style={styles.description}>Pace of automated bot rolls and moves</Text>
             </View>
-            <View style={styles.segmented}>
+            <View style={styles.segmented} role="radiogroup" accessibilityLabel="CPU speed">
               {SPEED_OPTIONS.map((option) => {
                 const selected = settings.cpuSpeed === option.value;
                 return (
                   <Pressable
                     key={option.value}
-                    role="button"
+                    role="radio"
                     aria-label={`${option.label} CPU speed`}
                     aria-checked={selected}
                     accessibilityState={{ checked: selected }}

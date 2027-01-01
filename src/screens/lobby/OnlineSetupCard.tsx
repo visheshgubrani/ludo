@@ -136,13 +136,13 @@ export function OnlineSetupCard({ onEnterRoom }: OnlineSetupCardProps) {
       <View style={styles.divider} />
 
       <Text style={styles.subTitle}>Create Room</Text>
-      <View style={styles.segmented} role="tablist">
+      <View style={styles.segmented} role="radiogroup" accessibilityLabel="Online variant">
         {SUPPORTED_VARIANTS.map((variant) => {
           const selected = variantId === variant.id;
           return (
             <Pressable
               key={variant.id}
-              role="button"
+              role="radio"
               aria-label={`Online variant ${variant.name}`}
               aria-checked={selected}
               accessibilityState={{ checked: selected }}
@@ -161,13 +161,13 @@ export function OnlineSetupCard({ onEnterRoom }: OnlineSetupCardProps) {
         })}
       </View>
 
-      <View style={styles.segmented} role="tablist">
+      <View style={styles.segmented} role="radiogroup" accessibilityLabel="Online pace">
         {PACING_MODES.map((mode) => {
           const selected = pacingMode === mode.id;
           return (
             <Pressable
               key={mode.id}
-              role="button"
+              role="radio"
               aria-label={`Online pace ${mode.label}`}
               aria-checked={selected}
               accessibilityState={{ checked: selected }}
@@ -187,13 +187,13 @@ export function OnlineSetupCard({ onEnterRoom }: OnlineSetupCardProps) {
       </View>
       <Text style={styles.paceHint}>{pacingCaption(pacingMode)}</Text>
 
-      <View style={styles.segmented} role="tablist">
+      <View style={styles.segmented} role="radiogroup" accessibilityLabel="Online players">
         {PLAYER_COUNTS.map((count) => {
           const selected = maxPlayers === count;
           return (
             <Pressable
               key={count}
-              role="button"
+              role="radio"
               aria-label={`Online ${count} players`}
               aria-checked={selected}
               accessibilityState={{ checked: selected }}

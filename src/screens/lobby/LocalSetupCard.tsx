@@ -62,13 +62,13 @@ export function LocalSetupCard({
     <View style={[styles.card, shadows.board]}>
       <Text style={styles.sectionTitle}>New Match</Text>
 
-      <View style={styles.segmented} role="tablist">
+      <View style={styles.segmented} role="radiogroup" accessibilityLabel="Local variant">
         {SUPPORTED_VARIANTS.map((variant) => {
           const selected = variantId === variant.id;
           return (
             <Pressable
               key={variant.id}
-              role="button"
+              role="radio"
               aria-label={`Local variant ${variant.name}`}
               aria-checked={selected}
               accessibilityState={{ checked: selected }}
@@ -87,13 +87,13 @@ export function LocalSetupCard({
         })}
       </View>
 
-      <View style={styles.segmented} role="tablist">
+      <View style={styles.segmented} role="radiogroup" accessibilityLabel="Local pace">
         {PACING_MODES.map((mode) => {
           const selected = pacingMode === mode.id;
           return (
             <Pressable
               key={mode.id}
-              role="button"
+              role="radio"
               aria-label={`Local pace ${mode.label}`}
               aria-checked={selected}
               accessibilityState={{ checked: selected }}
@@ -113,13 +113,13 @@ export function LocalSetupCard({
       </View>
       <Text style={styles.hintText}>{pacingCaption(pacingMode)}</Text>
 
-      <View style={styles.segmented} role="tablist">
+      <View style={styles.segmented} role="radiogroup" accessibilityLabel="Player count">
         {PLAYER_COUNTS.map((count) => {
           const selected = playerCount === count;
           return (
             <Pressable
               key={count}
-              role="button"
+              role="radio"
               aria-label={`${count} players`}
               aria-checked={selected}
               accessibilityState={{ checked: selected }}

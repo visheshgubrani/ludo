@@ -120,7 +120,7 @@ describe('LobbyScreen', () => {
     expect(screen.getByRole('button', { name: 'Set player 1 to CPU' })).toBeDisabled();
     expect(screen.getByText('At least 1 human player is required')).toBeOnTheScreen();
 
-    await user.press(screen.getByRole('button', { name: '4 players' }));
+    await user.press(screen.getByRole('radio', { name: '4 players' }));
     expect(screen.getByTestId('lobby-seat-3')).toBeOnTheScreen();
 
     // Toggle Seat 2 from CPU to Human -> untouched default swaps to Player 2
@@ -224,7 +224,7 @@ describe('LobbyScreen', () => {
     await render(<LobbyScreen />);
     await screen.findByText('New Match');
 
-    await user.press(screen.getByRole('button', { name: 'Online mode' }));
+    await user.press(screen.getByRole('radio', { name: 'Online mode' }));
     expect(screen.getByTestId('online-setup-card')).toBeOnTheScreen();
 
     // Missing nickname shows inline error.
@@ -251,7 +251,7 @@ describe('LobbyScreen', () => {
     expect(codeInput.props.value).toBe('ABCD23');
 
     // Create Room saves session and routes without sessionToken in params.
-    await user.press(screen.getByRole('button', { name: 'Online 3 players' }));
+    await user.press(screen.getByRole('radio', { name: 'Online 3 players' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Create Room' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Create Room' }));
     expect(createSpy).toHaveBeenCalledTimes(1);
@@ -305,8 +305,8 @@ describe('LobbyScreen', () => {
     expect(await screen.findByTestId('resume-variant-badge')).toHaveTextContent('Truth or Dare');
     expect(screen.getByTestId('resume-pace-badge')).toHaveTextContent('Balanced');
 
-    await user.press(screen.getByRole('button', { name: 'Local variant Truth or Dare' }));
-    await user.press(screen.getByRole('button', { name: 'Local pace Classic' }));
+    await user.press(screen.getByRole('radio', { name: 'Local variant Truth or Dare' }));
+    await user.press(screen.getByRole('radio', { name: 'Local pace Classic' }));
     await user.press(screen.getByRole('button', { name: 'Start Match' }));
     const createdLocal = await loadMatchSnapshot();
     expect(createdLocal?.variantId).toBe('truth-or-dare');
@@ -334,9 +334,9 @@ describe('LobbyScreen', () => {
       },
     });
     await render(<LobbyScreen />);
-    await user.press(await screen.findByRole('button', { name: 'Online mode' }));
+    await user.press(await screen.findByRole('radio', { name: 'Online mode' }));
     await user.type(screen.getByLabelText('Online nickname'), 'Sam');
-    await user.press(screen.getByRole('button', { name: 'Online variant Truth or Dare' }));
+    await user.press(screen.getByRole('radio', { name: 'Online variant Truth or Dare' }));
     await user.press(screen.getByRole('button', { name: 'Create Room' }));
 
     expect(createSpy).toHaveBeenCalledWith({
