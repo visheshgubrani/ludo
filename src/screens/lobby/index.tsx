@@ -10,7 +10,6 @@ import {
   type PlayerKind,
   createMatch,
   getDefaultSeatColors,
-  getVariantMeta,
 } from '@/engine';
 import { generateMatchSeed } from '@/state/match-controller';
 import {
@@ -222,16 +221,7 @@ export function LobbyScreen() {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <View>
-            <Text role="heading" style={styles.title}>Ludo</Text>
-            <View style={styles.modePill}>
-              <Text style={styles.modePillText}>
-                {mode === 'online'
-                  ? 'Tabletop Ludo'
-                  : (getVariantMeta(variantId)?.name ?? 'Classic Ludo')}
-              </Text>
-            </View>
-          </View>
+          <Text role="heading" style={styles.title}>Ludo</Text>
           <Pressable
             role="button"
             aria-label="Open settings"
@@ -334,21 +324,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.ink,
     letterSpacing: -0.8,
-  },
-  modePill: {
-    marginTop: spacing.xs,
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 3,
-    borderRadius: radii.pill,
-    backgroundColor: colors.hudSurface,
-    borderWidth: 1.5,
-    borderColor: colors.boardFrameDark,
-  },
-  modePillText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.inkMuted,
   },
   settingsButton: {
     minHeight: 44,

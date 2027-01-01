@@ -56,7 +56,6 @@ describe('ChallengePromptModal', () => {
     );
 
     expect(screen.getByText("Bob's Challenge")).toBeTruthy();
-    expect(screen.getByText('Captured by Alice')).toBeTruthy();
     expect(screen.getByTestId('challenge-choice-view')).toBeTruthy();
 
     await act(async () => {

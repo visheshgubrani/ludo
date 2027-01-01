@@ -73,8 +73,11 @@ export function RoomWaitingView({
       ) : null}
 
       <View style={[styles.card, shadows.board]}>
-        <Text style={styles.codeLabel}>Room Code</Text>
-        <Text style={styles.codeValue} testID="room-code-text">
+        <Text
+          style={styles.codeValue}
+          testID="room-code-text"
+          accessibilityLabel={`Room code ${room.code}`}
+        >
           {room.code}
         </Text>
         <View style={styles.badgeRow}>
@@ -109,7 +112,7 @@ export function RoomWaitingView({
               return (
                 <View key={`open-${index}`} style={[styles.seatRow, styles.seatOpen]}>
                   <View style={styles.openDot} />
-                  <Text style={styles.openText}>Waiting for player…</Text>
+                  <Text style={styles.openText}>Open</Text>
                 </View>
               );
             }
@@ -163,29 +166,26 @@ export function RoomWaitingView({
         {actionError !== null ? <Text style={styles.errorText}>{actionError}</Text> : null}
 
         {isHost ? (
-          <>
-            {!canStart ? (
-              <Text style={styles.hintText}>
-                {room.seats.length < 2
-                  ? 'Need at least 2 players to start'
-                  : 'Waiting for all players to mark Ready'}
-              </Text>
-            ) : null}
-            <Pressable
-              role="button"
-              aria-label="Start Match"
-              aria-disabled={!canStart}
-              disabled={!canStart}
-              onPress={onStartMatch}
-              style={({ pressed }) => [
-                styles.primaryButton,
-                !canStart && styles.buttonDisabled,
-                pressed && canStart && styles.buttonPressed,
-              ]}
-            >
-              <Text style={styles.primaryButtonText}>Start Match</Text>
-            </Pressable>
-          </>
+          <Pressable
+            role="button"
+            aria-label="Start Match"
+            aria-disabled={!canStart}
+            disabled={!canStart}
+            onPress={onStartMatch}
+            style={({ pressed }) => [
+              styles.primaryButton,
+              !canStart && styles.buttonDisabled,
+              pressed && canStart && styles.buttonPressed,
+            ]}
+          >
+            <Text style={styles.primaryButtonText}>
+              {canStart
+                ? 'Start Match'
+                : room.seats.length < 2
+                  ? 'Need 2+ Players'
+                  : 'Waiting for Ready'}
+            </Text>
+          </Pressable>
         ) : (
           <Pressable
             role="button"
@@ -200,7 +200,7 @@ export function RoomWaitingView({
             ]}
           >
             <Text style={styles.primaryButtonText}>
-              {localSeat?.ready ? 'Ready ✓ (Tap to Unready)' : "I'm Ready"}
+              {localSeat?.ready ? 'Ready ✓' : "I'm Ready"}
             </Text>
           </Pressable>
         )}
@@ -265,14 +265,6 @@ const styles = StyleSheet.create({
     borderColor: colors.tabletopEdge,
     padding: spacing.md,
     gap: spacing.sm + 2,
-  },
-  codeLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.inkMuted,
-    textAlign: 'center',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
   },
   codeValue: {
     fontSize: 34,
@@ -417,12 +409,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: colors.inkMuted,
-  },
-  hintText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.inkMuted,
-    textAlign: 'center',
   },
   errorText: {
     fontSize: 13,

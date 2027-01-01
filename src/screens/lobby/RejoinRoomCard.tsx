@@ -19,10 +19,6 @@ export function RejoinRoomCard({ session, onRejoin, onDismiss }: RejoinRoomCardP
         </View>
       </View>
 
-      <Text style={styles.metaText} numberOfLines={1}>
-        Playing as {session.nickname}
-      </Text>
-
       <View style={styles.actions}>
         <Pressable
           role="button"
@@ -80,11 +76,6 @@ const styles = StyleSheet.create({
     color: colors.ink,
     letterSpacing: 1.2,
     fontVariant: ['tabular-nums'],
-  },
-  metaText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.inkMuted,
   },
   actions: {
     flexDirection: 'row',

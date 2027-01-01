@@ -74,9 +74,6 @@ function ChallengePromptModalContent({
   }, [visible, deadlineMs]);
 
   const actor = players.find((player) => player.id === prompt.actorPlayerId) ?? players[0];
-  const attacker = prompt.targetPlayerId
-    ? players.find((player) => player.id === prompt.targetPlayerId)
-    : null;
   const actorPalette = actor ? playerPalette[actor.color] : playerPalette.red;
   const payload = parseTruthOrDarePayload(prompt.payload);
   const secondsLeft = computeRemainingSeconds(deadlineMs, nowMs);
@@ -124,9 +121,6 @@ function ChallengePromptModalContent({
                   ? `${actor?.name ?? 'Player'}'s Challenge`
                   : `Waiting for ${actor?.name ?? 'player'}…`}
               </Text>
-              {attacker ? (
-                <Text style={styles.subtitle}>Captured by {attacker.name}</Text>
-              ) : null}
             </View>
 
             {payload === null ? (
@@ -153,13 +147,9 @@ function ChallengePromptModalContent({
                 <Text style={styles.waitingText}>
                   {actor?.name ?? 'Player'} is completing a Truth or Dare…
                 </Text>
-                <Text style={styles.waitingMeta}>
-                  The match will resume once they finish or skip.
-                </Text>
               </View>
             ) : choice === null ? (
               <View style={styles.choiceStack} testID="challenge-choice-view">
-                <Text style={styles.promptLead}>Pick your challenge:</Text>
                 {errorMessage !== null ? (
                   <Text style={styles.errorText} testID="challenge-error">
                     {errorMessage}
@@ -319,19 +309,8 @@ const styles = StyleSheet.create({
     color: colors.ink,
     textAlign: 'center',
   },
-  subtitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.inkMuted,
-  },
   choiceStack: {
     gap: spacing.sm + 2,
-  },
-  promptLead: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.ink,
-    textAlign: 'center',
   },
   truthButton: {
     minHeight: 52,
@@ -409,12 +388,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: colors.ink,
-    textAlign: 'center',
-  },
-  waitingMeta: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: colors.inkMuted,
     textAlign: 'center',
   },
   errorText: {

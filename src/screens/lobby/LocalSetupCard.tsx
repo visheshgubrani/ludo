@@ -11,16 +11,14 @@ export interface SeatDraft {
 }
 
 export const PLAYER_COUNTS: readonly PlayerCount[] = [2, 3, 4];
-export const PACING_MODES: readonly { readonly id: PacingMode; readonly label: string }[] = [
-  { id: 'balanced', label: 'Balanced' },
-  { id: 'classic', label: 'Classic' },
+export const PACING_MODES: readonly {
+  readonly id: PacingMode;
+  readonly label: string;
+  readonly detail: string;
+}[] = [
+  { id: 'balanced', label: 'Balanced', detail: '1 out · fair dice' },
+  { id: 'classic', label: 'Classic', detail: '4 in yard · 1/6 dice' },
 ];
-
-export function pacingCaption(mode: PacingMode): string {
-  return mode === 'balanced'
-    ? '1 pawn out · fair anti-drought dice'
-    : 'All 4 in yard · pure 1/6 dice';
-}
 
 export function defaultSeatName(index: number, kind: PlayerKind): string {
   return kind === 'cpu' ? `CPU ${index + 1}` : `Player ${index + 1}`;
@@ -107,11 +105,13 @@ export function LocalSetupCard({
               <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
                 {mode.label}
               </Text>
+              <Text style={[styles.segmentDetail, selected && styles.segmentDetailSelected]}>
+                {mode.detail}
+              </Text>
             </Pressable>
           );
         })}
       </View>
-      <Text style={styles.hintText}>{pacingCaption(pacingMode)}</Text>
 
       <View style={styles.segmented} role="radiogroup" accessibilityLabel="Player count">
         {PLAYER_COUNTS.map((count) => {
@@ -255,6 +255,14 @@ const styles = StyleSheet.create({
   },
   segmentTextSelected: {
     color: colors.white,
+  },
+  segmentDetail: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: colors.inkMuted,
+  },
+  segmentDetailSelected: {
+    color: colors.tabletop,
   },
   seatList: {
     gap: spacing.sm,

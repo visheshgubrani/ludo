@@ -13,7 +13,7 @@ import { createOnlineRoom, joinOnlineRoom } from '@/state/room-api';
 import { saveRoomSession } from '@/storage/room-session-storage';
 import { colors, radii, shadows, spacing } from '@/theme/tokens';
 
-import { PACING_MODES, PLAYER_COUNTS, pacingCaption, type PlayerCount } from './LocalSetupCard';
+import { PACING_MODES, PLAYER_COUNTS, type PlayerCount } from './LocalSetupCard';
 
 export interface OnlineSetupCardProps {
   readonly onEnterRoom: (code: string) => void;
@@ -181,11 +181,13 @@ export function OnlineSetupCard({ onEnterRoom }: OnlineSetupCardProps) {
               <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
                 {mode.label}
               </Text>
+              <Text style={[styles.segmentDetail, selected && styles.segmentDetailSelected]}>
+                {mode.detail}
+              </Text>
             </Pressable>
           );
         })}
       </View>
-      <Text style={styles.paceHint}>{pacingCaption(pacingMode)}</Text>
 
       <View style={styles.segmented} role="radiogroup" accessibilityLabel="Online players">
         {PLAYER_COUNTS.map((count) => {
@@ -341,6 +343,14 @@ const styles = StyleSheet.create({
   segmentTextSelected: {
     color: colors.white,
   },
+  segmentDetail: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: colors.inkMuted,
+  },
+  segmentDetailSelected: {
+    color: colors.tabletop,
+  },
   joinRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -377,11 +387,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: colors.red,
-  },
-  paceHint: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.inkMuted,
   },
   buttonPressed: {
     transform: [{ scale: 0.97 }],

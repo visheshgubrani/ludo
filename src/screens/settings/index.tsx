@@ -34,10 +34,7 @@ export function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.group}>
           <View style={styles.row}>
-            <View style={styles.rowText}>
-              <Text style={styles.label}>Sound Effects</Text>
-              <Text style={styles.description}>Dice roll, hop, capture, and finish cues</Text>
-            </View>
+            <Text style={styles.label}>Sound Effects</Text>
             <Switch
               accessibilityLabel="Sound effects"
               value={settings.soundEnabled}
@@ -50,10 +47,7 @@ export function SettingsScreen() {
           <View style={styles.divider} />
 
           <View style={styles.row}>
-            <View style={styles.rowText}>
-              <Text style={styles.label}>Haptic Feedback</Text>
-              <Text style={styles.description}>Subtle taps for rolls, moves, and captures</Text>
-            </View>
+            <Text style={styles.label}>Haptic Feedback</Text>
             <Switch
               accessibilityLabel="Haptic feedback"
               value={settings.hapticsEnabled}
@@ -66,10 +60,7 @@ export function SettingsScreen() {
 
         <View style={styles.group}>
           <View style={styles.speedBlock}>
-            <View style={styles.rowText}>
-              <Text style={styles.label}>CPU Speed</Text>
-              <Text style={styles.description}>Pace of automated bot rolls and moves</Text>
-            </View>
+            <Text style={styles.label}>CPU Speed</Text>
             <View style={styles.segmented} role="radiogroup" accessibilityLabel="CPU speed">
               {SPEED_OPTIONS.map((option) => {
                 const selected = settings.cpuSpeed === option.value;
@@ -162,19 +153,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     gap: spacing.sm + 4,
   },
-  rowText: {
-    flex: 1,
-    gap: 2,
-  },
   label: {
     fontSize: 16,
     fontWeight: '700',
     color: colors.ink,
-  },
-  description: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: colors.inkMuted,
   },
   divider: {
     height: 1,
