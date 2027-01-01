@@ -74,7 +74,6 @@ Exit result: pending
 ### Cleanup
 - S3 Surface error or keep Resume card when `clearMatchSnapshot` fails in `LobbyScreen.handleDiscardSaved` (P04 review, 2026-12-28)
 - S3 Align player-count toggle ARIA roles (`tablist` vs `radiogroup`/`radio`) in `LobbyScreen` (P04 review, 2026-12-28)
-- S3 Strip C1 control and bidi override chars in `src/protocol/validate.ts` `sanitizeNickname` (P05 review, 2026-12-28)
 - Split `src/components/match/ChallengePromptModal.tsx` (462 lines) before adding another variant (P07 review, 2026-12-28)
 - Split `src/engine/game.ts` (715 lines), `src/state/match-controller.ts` (432 lines), and `server/src/room-do.ts` (400 lines) before adding more rules or DO handlers (P08 review, 2026-12-30)
 - Add explicit remote-seat, disconnect, and manual-tap cancellation cases for forced auto-move in `src/state/online-room-controller.test.tsx` (P08 review, 2026-12-30)

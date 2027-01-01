@@ -50,6 +50,12 @@ describe('room code and nickname helpers', () => {
     expect(sanitizeNickname('a'.repeat(20))).toBe('a'.repeat(20));
     expect(sanitizeNickname('a'.repeat(21))).toBeNull();
   });
+
+  it('strips C1 controls and bidi overrides while preserving visible names', () => {
+    expect(sanitizeNickname('  Ada\u0085\u009f\u202e\u2066Lovelace  ')).toBe('AdaLovelace');
+    expect(sanitizeNickname('\u061c\u200e\u200f\u202a\u2069')).toBeNull();
+    expect(sanitizeNickname('  سلام🎲  ')).toBe('سلام🎲');
+  });
 });
 
 describe('HTTP request validators', () => {

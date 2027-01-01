@@ -15,7 +15,8 @@ import {
 } from './types';
 
 const ROOM_CODE_CHAR_SET = new Set(ROOM_CODE_ALPHABET);
-const CONTROL_CHAR_REGEX = /[\u0000-\u001F\u007F]/g;
+const INVISIBLE_CHAR_REGEX =
+  /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -100,7 +101,7 @@ export function sanitizeNickname(raw: unknown): string | null {
   if (typeof raw !== 'string') {
     return null;
   }
-  const cleaned = raw.replace(CONTROL_CHAR_REGEX, '').trim();
+  const cleaned = raw.replace(INVISIBLE_CHAR_REGEX, '').trim();
   if (cleaned.length === 0 || cleaned.length > MAX_NICKNAME_LENGTH) {
     return null;
   }
