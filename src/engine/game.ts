@@ -266,9 +266,6 @@ export function getForcedMovePawnId(state: MatchState): string | null {
   if (moves.length === 1) {
     return moves[0].pawnId;
   }
-  if (moves.every((move) => move.deploysFromYard)) {
-    return moves[0].pawnId;
-  }
   if (moves.every((move) => move.fromProgress === moves[0].fromProgress)) {
     return moves[0].pawnId;
   }
