@@ -72,6 +72,9 @@ Exit result: pending
 - Configurable Classic house rules (quick 2-pawn mode, blockades) (user, 2026-12-28)
 
 ### Cleanup
+- Remove unused Expo starter dependencies from `package.json` (`@expo/ui`, `expo-device`, `expo-image`, `expo-symbols`, `expo-system-ui`, `expo-web-browser`) after checking Expo Router peers (find-me-a-prompt review, 2027-01-01)
+- Extract shared match status prompt and status tray styles from `MatchScreen` and `RoomMatchView` (find-me-a-prompt review, 2027-01-01)
+- Investigate `ChallengePromptModal` test timeout under full parallel Jest runs (find-me-a-prompt review, 2027-01-01)
 - Split `src/components/match/ChallengePromptModal.tsx` (462 lines) before adding another variant (P07 review, 2026-12-28)
 - Split `src/engine/game.ts` (715 lines), `src/state/match-controller.ts` (432 lines), and `server/src/room-do.ts` (400 lines) before adding more rules or DO handlers (P08 review, 2026-12-30)
 - Add explicit remote-seat, disconnect, and manual-tap cancellation cases for forced auto-move in `src/state/online-room-controller.test.tsx` (P08 review, 2026-12-30)
