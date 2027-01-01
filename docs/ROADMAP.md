@@ -72,7 +72,6 @@ Exit result: pending
 - Configurable Classic house rules (quick 2-pawn mode, blockades) (user, 2026-12-28)
 
 ### Cleanup
-- S3 Surface error or keep Resume card when `clearMatchSnapshot` fails in `LobbyScreen.handleDiscardSaved` (P04 review, 2026-12-28)
 - S3 Align player-count toggle ARIA roles (`tablist` vs `radiogroup`/`radio`) in `LobbyScreen` (P04 review, 2026-12-28)
 - Split `src/components/match/ChallengePromptModal.tsx` (462 lines) before adding another variant (P07 review, 2026-12-28)
 - Split `src/engine/game.ts` (715 lines), `src/state/match-controller.ts` (432 lines), and `server/src/room-do.ts` (400 lines) before adding more rules or DO handlers (P08 review, 2026-12-30)

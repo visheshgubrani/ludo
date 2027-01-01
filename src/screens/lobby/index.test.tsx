@@ -2,7 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 
 import { FINISH_PROGRESS, createMatch, type MatchState } from '@/engine';
-import { MATCH_STORAGE_KEY, loadMatchSnapshot, saveMatchSnapshot } from '@/storage/match-storage';
+import * as matchStorage from '@/storage/match-storage';
+import {
+  MATCH_STORAGE_KEY,
+  loadMatchSnapshot,
+  saveMatchSnapshot,
+} from '@/storage/match-storage';
+import * as roomSessionStorage from '@/storage/room-session-storage';
 import {
   loadRoomSession,
   saveRoomSession,
@@ -174,6 +180,30 @@ describe('LobbyScreen', () => {
     await user.press(screen.getByRole('button', { name: 'Dismiss saved room' }));
     expect(await loadRoomSession()).toBeNull();
     expect(screen.queryByTestId('rejoin-room-card')).toBeNull();
+  });
+
+  it('keeps Resume and Rejoin cards when clearing saved storage fails', async () => {
+    mockParams = { skipAutoResume: '1' };
+    await saveRoomSession(savedOnlineSession);
+    await saveMatchSnapshot(makeSavedMatch('awaiting_roll'));
+    jest.spyOn(matchStorage, 'clearMatchSnapshot').mockRejectedValueOnce(new Error('disk full'));
+    jest
+      .spyOn(roomSessionStorage, 'clearRoomSession')
+      .mockRejectedValueOnce(new Error('disk full'));
+
+    const user = userEvent.setup();
+    await render(<LobbyScreen />);
+
+    expect(await screen.findByTestId('resume-match-card')).toBeOnTheScreen();
+    expect(screen.getByTestId('rejoin-room-card')).toBeOnTheScreen();
+
+    await user.press(screen.getByRole('button', { name: 'Discard saved match' }));
+    expect(screen.getByTestId('resume-match-card')).toBeOnTheScreen();
+    expect(await loadMatchSnapshot()).not.toBeNull();
+
+    await user.press(screen.getByRole('button', { name: 'Dismiss saved room' }));
+    expect(screen.getByTestId('rejoin-room-card')).toBeOnTheScreen();
+    expect(await loadRoomSession()).not.toBeNull();
   });
 
   it('validates Online mode inputs, surfaces API errors, guards double submit, and saves session without token in params', async () => {

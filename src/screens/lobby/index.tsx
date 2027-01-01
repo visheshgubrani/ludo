@@ -150,13 +150,21 @@ export function LobbyScreen() {
   }
 
   async function handleDiscardSaved() {
-    await clearMatchSnapshot().catch(() => {});
-    setSavedMatch(null);
+    try {
+      await clearMatchSnapshot();
+      setSavedMatch(null);
+    } catch {
+      // Keep the Resume card visible so a failed clear cannot hide a saved match.
+    }
   }
 
   async function handleDismissRoom() {
-    await clearRoomSession().catch(() => {});
-    setSavedRoom(null);
+    try {
+      await clearRoomSession();
+      setSavedRoom(null);
+    } catch {
+      // Keep the Rejoin card visible so a failed clear cannot hide a saved session.
+    }
   }
 
   function handleEnterRoom(code: string) {
