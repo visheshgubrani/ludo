@@ -1,22 +1,7 @@
 import { FINISH_PROGRESS, HOME_COLUMN_START_PROGRESS, YARD_PROGRESS, getDefaultSeatColors } from './board';
 import { applyMove, createMatch, getLegalMoves, rollDice } from './game';
+import { rollExact, withNextRoll } from './test-helpers';
 import type { CreateMatchConfig, MatchState, PlayerConfig } from './types';
-
-function withNextRoll(state: MatchState, targetDie: number): MatchState {
-  for (let i = 0; i < 500; i += 1) {
-    // Spread candidates across the uint32 range so the LCG hits every die face quickly.
-    const candidate = (Math.imul(i + 1, 2654435761) >>> 0);
-    const probe = rollDice({ ...state, phase: 'awaiting_roll', rngState: candidate });
-    if (
-      probe.ok &&
-      probe.events[0]?.type === 'dice_rolled' &&
-      probe.events[0].value === targetDie
-    ) {
-      return { ...state, rngState: candidate };
-    }
-  }
-  throw new Error(`Could not find RNG state for die ${targetDie}`);
-}
 
 function setPawnProgress(state: MatchState, pawnId: string, progress: number): MatchState {
   return {
@@ -363,14 +348,6 @@ describe('rollDice and getLegalMoves', () => {
     expect(result).toEqual({ ok: false, error, state });
   });
 });
-
-function rollExact(state: MatchState, die: number): MatchState {
-  const rolled = rollDice(withNextRoll(state, die));
-  if (!rolled.ok) {
-    throw new Error(`Expected roll to succeed, got ${rolled.error}`);
-  }
-  return rolled.state;
-}
 
 describe('applyMove, captures, bonus rolls, and podium finish', () => {
   it('deploys a yard pawn on 6, grants a bonus roll, and keeps consecutiveSixes at 1', () => {

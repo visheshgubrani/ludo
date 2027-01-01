@@ -1,4 +1,5 @@
-import { applyMove, createMatch, resolvePrompt, rollDice } from './game';
+import { applyMove, createMatch, resolvePrompt } from './game';
+import { rollExact } from './test-helpers';
 import {
   DARE_DECK,
   TRUTH_DECK,
@@ -13,34 +14,11 @@ import type { MatchState } from './types';
 import { isMatchState } from './validate';
 import { SUPPORTED_VARIANTS, classicVariant, getVariantMeta, getVariantRules } from './variant';
 
-function withNextRoll(state: MatchState, targetDie: number): MatchState {
-  for (let i = 0; i < 500; i += 1) {
-    const candidate = Math.imul(i + 1, 2654435761) >>> 0;
-    const probe = rollDice({ ...state, phase: 'awaiting_roll', rngState: candidate });
-    if (
-      probe.ok &&
-      probe.events[0]?.type === 'dice_rolled' &&
-      probe.events[0].value === targetDie
-    ) {
-      return { ...state, rngState: candidate };
-    }
-  }
-  throw new Error(`Could not find RNG state for die ${targetDie}`);
-}
-
 function setPawnProgress(state: MatchState, pawnId: string, progress: number): MatchState {
   return {
     ...state,
     pawns: state.pawns.map((pawn) => (pawn.id === pawnId ? { ...pawn, progress } : pawn)),
   };
-}
-
-function rollExact(state: MatchState, die: number): MatchState {
-  const rolled = rollDice(withNextRoll(state, die));
-  if (!rolled.ok) {
-    throw new Error(`Expected roll to succeed, got ${rolled.error}`);
-  }
-  return rolled.state;
 }
 
 describe('Truth-or-Dare variant and canonical variant registry', () => {
